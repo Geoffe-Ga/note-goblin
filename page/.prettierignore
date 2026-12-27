@@ -1,0 +1,15 @@
+dist
+node_modules
+coverage
+reports
+.stryker-tmp
+.claude
+package-lock.json
+.secrets.baseline
+*.md
+*.yaml
+*.yml
+.github/
+docs/
+plans/
+scripts/
