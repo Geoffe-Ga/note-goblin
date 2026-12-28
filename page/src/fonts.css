@@ -1,4 +1,7 @@
-/* The fonts come with the page, so opening it tells no other site. */
+/*
+ * The fonts come with the page, so opening it tells no other site. The build
+ * puts them inside this file, because the viewer's rules allow that by name.
+ */
 @font-face {
   font-family: "Familjen Grotesk";
   font-weight: 600;
