@@ -16,7 +16,8 @@ npm run build
 | --- | --- |
 | `src/rules/` | The rules: drawing, repeats, prompts, habits. No page, no network |
 | `src/view/` | What's on the page, one file for each view |
-| `public/` | The HTML and the styles |
+| `public/` | The HTML and the styles. [`DESIGN.md`](../docs/goblin/DESIGN.md) says how it looks |
+| `src/fonts.css` | The fonts, which come with the page |
 | `tests/` | The same two folders, plus a stand-in for Claude in `view/open-page.ts` |
 
 A rule goes in `src/rules/` when it can be tested without a page. `src/view/`

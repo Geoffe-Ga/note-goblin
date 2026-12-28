@@ -36,6 +36,7 @@ starts with the fifth saved thought.
   it, and adds it only on a yes.
 - **Unsaved words aren't lost.** When saving fails, the text stays in the box.
 - **The writer can take everything out or delete it,** from the Voice view.
+- **The page asks no other site for anything.** Its fonts come with it.
 
 ### What's saved
 
