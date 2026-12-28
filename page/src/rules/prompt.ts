@@ -140,7 +140,7 @@ export function picturePrompt(text: string, another: boolean): string {
 ${text}
 </post>
 
-A small diagram that shows its idea (two things compared, a cycle, a before and after) or one clear object. Make it as an SVG with viewBox="0 0 1200 1200", a flat full background, at most five colors, thick shapes and at most eight words of text, each at least 56 units high in Helvetica or Arial and well inside the edges. Use the ground #ffd23f, ink #1b1c22 and #2b2f8f unless the subject has colors of its own. No script, no links, no outside images or fonts, no logo, no known character and no real person.${different}
+A small diagram that shows its idea (two things compared, a cycle, a before and after) or one clear object. Make it as an SVG with viewBox="0 0 1200 1200", a flat full background, at most five colors, thick shapes and at most eight words of text, each at least 56 units high in Helvetica or Arial and well inside the edges. Use the ground #ffd23f, ink #1b1c22 and #2b2f8f unless the subject has colors of its own. No script, no CSS, no links, no outside images or fonts, no logo, no known character and no real person.${different}
 
 Reply with only this JSON: {"alt": "what the picture shows, in one sentence", "svg": "<svg ...>...</svg>"}`;
 }

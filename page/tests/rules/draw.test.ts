@@ -12,11 +12,15 @@ describe("randomIndex", () => {
     expect(pick).toBe(7);
   });
 
-  it("picks each place about as often", () => {
+  it("gives each place the same number of numbers", () => {
     const seen = [0, 0, 0, 0, 0];
-    for (let i = 0; i < 20_000; i++) seen[randomIndex(5)]!++;
-    // 4,000 each is expected, and 400 off is seven standard deviations.
-    for (const times of seen) expect(Math.abs(times - 4000)).toBeLessThan(400);
+    for (let i = 0; i < 1000; i++) {
+      const pick = randomIndex(5, (box) => {
+        box[0] = i;
+      });
+      seen[pick]!++;
+    }
+    expect(seen).toEqual([200, 200, 200, 200, 200]);
   });
 
   it.each([0, -1, 1.5, 2 ** 32])("refuses to pick from %p", (n) => {

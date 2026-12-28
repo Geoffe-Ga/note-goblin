@@ -18,27 +18,66 @@ describe("quoteCard", () => {
 });
 
 describe("readPicture", () => {
+  const draw = (inside: string) => readPicture({ svg: `<svg>${inside}</svg>` });
+
   it("takes a plain drawing and makes it stand alone", () => {
     const svg =
       '<svg viewBox="0 0 1200 1200"><rect fill="url(#g)" width="9"/></svg>';
-    const picture = readPicture({ svg });
-    expect(picture!.svg).toContain('xmlns="http://www.w3.org/2000/svg"');
-    expect(picture!.alt).toBe("A picture for this post");
-    expect(readPicture({ alt: "A box", svg: picture!.svg })).toEqual({
+    const picture = readPicture({ svg })!;
+    expect(picture.svg).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200"><rect fill="url(#g)" width="9"/></svg>',
+    );
+    expect(picture.alt).toBe("A picture for this post");
+    expect(readPicture({ alt: "A box", svg: picture.svg })).toEqual({
       alt: "A box",
-      svg: picture!.svg,
+      svg: picture.svg,
     });
   });
 
   it.each([
-    "<svg><script>x</script></svg>",
-    '<svg onload="x"></svg>',
-    '<svg><image href="https://example.com/x"/></svg>',
-    '<svg><rect fill="url(https://example.com/x)"/></svg>',
-    `<svg>${" ".repeat(60_001)}</svg>`,
-    "<p>no</p>",
-    "",
-  ])("refuses %.60s", (svg) => {
-    expect(readPicture({ svg })).toBeNull();
+    ["a script", "<script>x</script>"],
+    ["an empty script", "<script/>"],
+    ["a script in capitals", "<SCRIPT>x</SCRIPT>"],
+    [
+      "a script with a prefix",
+      '<x:script xmlns:x="http://www.w3.org/2000/svg"/>',
+    ],
+    ["a style sheet", "<style/>"],
+    ["a link", '<a href="https://example.com"><rect/></a>'],
+    ["an image", '<image href="https://example.com/x"/>'],
+    ["a reused part", '<use href="https://example.com/x#a"/>'],
+    ["a web page", "<foreignObject><p>x</p></foreignObject>"],
+    ["an animation", '<set attributeName="fill" to="red"/>'],
+    ["HTML", '<p xmlns="http://www.w3.org/1999/xhtml">x</p>'],
+    ["a handler after a slash", '<rect/onclick="alert(1)" width="9"/>'],
+    ["a tag that never ends", "<rect>"],
+    ["too much", " ".repeat(60_001)],
+  ])("refuses a drawing with %s", (_, inside) => {
+    expect(draw(inside)).toBeNull();
+  });
+
+  it.each(["<p>no</p>", "", "<svgx/>", '<svg xmlns="http://example.com"/>'])(
+    "refuses %p, which isn't a drawing",
+    (svg) => {
+      expect(readPicture({ svg })).toBeNull();
+    },
+  );
+
+  it.each([
+    ["a handler", 'onclick="alert(1)"'],
+    ["a handler on a new line", '\nonload\n=\n"alert(1)"'],
+    ["a style", 'style="fill:url(https://example.com)"'],
+    ["a fill from outside", 'fill="url(https://example.com/x)"'],
+    ["a quoted fill from outside", "fill=\"url( 'https://example.com')\""],
+  ])("takes off %s", (_, attribute) => {
+    expect(draw(`<rect ${attribute} width="9"/>`)!.svg).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect width="9"/></svg>',
+    );
+  });
+
+  it("takes off a handler on the drawing itself", () => {
+    expect(readPicture({ svg: '<svg onload="alert(1)"/>' })!.svg).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    );
   });
 });

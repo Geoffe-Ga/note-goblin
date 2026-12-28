@@ -55,26 +55,66 @@ export function quoteCard(line: string): string {
   ].join("");
 }
 
-const WHOLE_SVG = /^<svg[\s>][\s\S]*<\/svg>$/;
+const SVG = "http://www.w3.org/2000/svg";
 const MOST_LETTERS = 60_000;
-/** Anything that runs, or that reaches outside the drawing. */
-const NOT_PLAIN =
-  /<(script|foreignObject|image|iframe|use|style|a)[\s>]|\son\w+\s*=|href|url\(\s*['"]?(?!#)/i;
+
+/** All that a drawing may be made of. Anything else is turned down. */
+const ELEMENTS = new Set(
+  `svg g defs title desc path rect circle ellipse line polyline polygon text
+  tspan linearGradient radialGradient stop marker clipPath`.split(/\s+/),
+);
+/** What an element may say about itself. Anything else is taken off. */
+const ATTRIBUTES = new Set(
+  `id viewBox width height preserveAspectRatio x y x1 y1 x2 y2 cx cy r rx ry dx
+  dy d points transform fill fill-opacity fill-rule stroke stroke-width
+  stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset
+  stroke-miterlimit stroke-opacity opacity font-family font-size font-weight
+  font-style text-anchor dominant-baseline letter-spacing offset stop-color
+  stop-opacity gradientUnits gradientTransform fx fy markerWidth markerHeight
+  markerUnits refX refY orient marker-start marker-mid marker-end clip-path
+  clip-rule`.split(/\s+/),
+);
+/** A value may point at a part of the same drawing, and nowhere else. */
+const POINTS_OUTSIDE = /url\(\s*(?!#)/i;
+
+function cleanElement(element: Element): void {
+  for (const { name, value } of [...element.attributes]) {
+    const isKept =
+      name === "xmlns" || (ATTRIBUTES.has(name) && !POINTS_OUTSIDE.test(value));
+    if (!isKept) element.removeAttribute(name);
+  }
+}
+
+/** The drawing with only known parts in it, or null when it has others. */
+function plainSvg(source: string): string | null {
+  if (!source.startsWith("<svg") || source.length > MOST_LETTERS) return null;
+  const whole = source.includes("xmlns=")
+    ? source
+    : source.replace("<svg", `<svg xmlns="${SVG}"`);
+  // Read as strictly as a saved file would be. A mistake in it ends up as an
+  // element that isn't on the list.
+  const root = new DOMParser().parseFromString(
+    whole,
+    "image/svg+xml",
+  ).documentElement;
+  const elements = [root, ...root.querySelectorAll("*")];
+  const isKnown = elements.every(
+    (each) => each.namespaceURI === SVG && ELEMENTS.has(each.localName),
+  );
+  if (root.localName !== "svg" || !isKnown) return null;
+  elements.forEach(cleanElement);
+  return new XMLSerializer().serializeToString(root);
+}
 
 /**
  * Takes only a plain drawing from Claude's answer.
  *
- * The page also shows it as an image, where nothing in it could run.
+ * It's safe to save and open by itself, and the page also shows it as an
+ * image, where nothing in it could run.
  */
 export function readPicture(value: unknown): Picture | null {
   const answer = fields(value);
-  const svg = clean(answer.svg);
-  if (!WHOLE_SVG.test(svg) || svg.length > MOST_LETTERS) return null;
-  if (NOT_PLAIN.test(svg)) return null;
-  return {
-    svg: svg.includes("xmlns=")
-      ? svg
-      : svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'),
-    alt: clean(answer.alt) || "A picture for this post",
-  };
+  const svg = plainSvg(clean(answer.svg));
+  if (!svg) return null;
+  return { svg, alt: clean(answer.alt) || "A picture for this post" };
 }
