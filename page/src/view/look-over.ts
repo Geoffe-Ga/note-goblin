@@ -46,12 +46,16 @@ export async function undo(): Promise<void> {
   }
 }
 
+/** Takes the note's edit back too, so that nothing is learned from it. */
 const backToNew = (note: Note): Promise<unknown> =>
-  patch(`notes/${note.id}`, { state: "new" });
+  Promise.all([
+    patch(`notes/${note.id}`, { state: "new" }),
+    remove(`edits/${note.id}`),
+  ]);
 
 async function moveToPile(note: Note, text: string): Promise<void> {
-  recordEdit(note, text);
   await patch(`notes/${note.id}`, { state: "pile", text, keptAt: now() });
+  recordEdit(note, text);
   dropDraft(note.id);
 }
 

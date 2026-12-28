@@ -1,4 +1,4 @@
-import { BASE, closePage, openPage, savedNote, until } from "./open-page";
+import { BASE, closePage, openPage, savedNote, tick, until } from "./open-page";
 
 afterEach(closePage);
 
@@ -34,6 +34,7 @@ describe("looking over new notes", () => {
     expect(page.store.docs.get("edits/a")!.before).toBe("Aaa");
     page.press("Undo");
     await until(() => page.cards().length === 3, "the card again");
+    await until(() => !page.store.docs.has("edits/a"), "no edit");
   });
 
   it("deletes a dropped note, and can bring it back", async () => {
@@ -66,8 +67,13 @@ describe("looking over new notes", () => {
     const page = await openPage(seed, { hash });
     page.store.offline = true;
     const [card] = page.cards();
+    page.type(card!.querySelector("textarea")!, "Aaa changed");
     page.press("Keep", card);
     await until(() => card!.textContent!.includes("didn't save"), "words");
+    page.store.offline = false;
+    await tick(20);
+    expect(page.store.docs.has("edits/a")).toBe(false);
+    page.store.offline = true;
     page.press("Drop", card);
     await until(() => card!.textContent!.includes("didn't work"), "words");
     page.press("Keep all that are left");
