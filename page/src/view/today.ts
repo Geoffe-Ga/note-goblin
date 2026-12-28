@@ -1,4 +1,5 @@
 import { DEFAULT_GAP_DAYS, draw } from "../rules/draw";
+import { postLink, SITE_NAMES } from "../rules/post-link";
 import { betterHour } from "../rules/hours";
 import { dayKey } from "../rules/time";
 import { type Trial, trial } from "../rules/trial";
@@ -183,7 +184,32 @@ function closeToRecent(current: Drawn): HTMLElement | null {
   );
 }
 
-/** A drawn note, ready to change and copy. */
+/** Opens the site's own box with what stands in the note's box now. */
+function openLink(note: Note, box: HTMLTextAreaElement): HTMLAnchorElement {
+  const link = h(
+    "a",
+    { class: "button", id: "open-site", rel: "noopener noreferrer" },
+    `Open in ${SITE_NAMES[note.kind]}`,
+  );
+  const refresh = (): void => {
+    link.href = postLink(note.kind, box.value);
+  };
+  refresh();
+  box.addEventListener("input", refresh);
+  // The box can also change from another device, without an "input".
+  for (const type of ["pointerdown", "focus"]) {
+    link.addEventListener(type, refresh);
+  }
+  return link;
+}
+
+const OPEN_HINTS: Record<Kind, string> = {
+  substack: "Your note is filled in there and copied too. You press Post.",
+  linkedin:
+    "Your post is copied too. If LinkedIn opens empty, as it often does on a phone, paste it.",
+};
+
+/** A drawn note, ready to change and post. */
 function showReady(note: Note, current: Drawn): void {
   const box = noteBox(note, `${KIND_NAMES[note.kind]}, ready to change`);
   const out = status("", "today-say");
@@ -209,6 +235,18 @@ function showReady(note: Note, current: Drawn): void {
     }
   }
 
+  async function open(): Promise<void> {
+    const text = box.value;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      byHand.hidden = false;
+      out.textContent = `Copy was refused here. If ${SITE_NAMES[note.kind]} opens empty, copy the text by hand.`;
+      return;
+    }
+    await markUsed(text);
+  }
+
   async function copy(): Promise<void> {
     const text = box.value;
     try {
@@ -225,6 +263,10 @@ function showReady(note: Note, current: Drawn): void {
     await markUsed(text);
   }
 
+  const link = openLink(note, box);
+  // The link does its own work. This only copies, and takes it off the pile.
+  link.addEventListener("click", () => void open());
+
   const again = button("Draw again", () => drawOne(note.id), {
     class: "alt",
     id: "again",
@@ -235,7 +277,13 @@ function showReady(note: Note, current: Drawn): void {
     box,
     sourceLine(note),
     picture(note),
-    row(button("Copy", copy, { id: "copy" }), byHand, again),
+    row(
+      link,
+      button("Copy", copy, { id: "copy", class: "alt" }),
+      byHand,
+      again,
+    ),
+    soft(OPEN_HINTS[note.kind]),
     out,
   );
 }
@@ -266,17 +314,18 @@ function showCopied(note: Note, current: Drawn): void {
     }
   }
 
-  const undo = button("Undo", putBack, { id: "undo-copy" });
+  const undo = button("Undo", putBack, { id: "undo-copy", class: "alt" });
   fillPaper(
     h(
       "p",
       { class: "kind" },
-      "Copied, and out of the pile. Paste it where you post.",
+      "Copied, and out of the pile. If it isn't filled in where you post, paste it.",
     ),
     box,
     sourceLine(note),
     picture(note),
     row(
+      openLink(note, box),
       undo,
       button("Draw another", () => drawOne(note.id), { class: "alt" }),
     ),

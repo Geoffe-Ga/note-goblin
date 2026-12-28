@@ -78,6 +78,62 @@ describe("copying a note", () => {
   });
 });
 
+describe("opening the site", () => {
+  const text = "First line.\n\nSecond & last.";
+  const seed = { ...BASE, "notes/a": savedNote("t1", text) };
+  const link = () => document.getElementById("open-site") as HTMLAnchorElement;
+  const filledIn = () => new URL(link().href).searchParams.get("text");
+  const stay = (event: Event) => event.preventDefault();
+  beforeEach(() => document.addEventListener("click", stay));
+  afterEach(() => document.removeEventListener("click", stay));
+
+  it("fills in what stands in the box, copies it, and can be undone", async () => {
+    const page = await openPage(seed);
+    page.press("Draw a Substack note");
+    expect(link().textContent).toBe("Open in Substack");
+    expect(filledIn()).toBe(text);
+
+    page.type(page.box(), "Changed.");
+    expect(filledIn()).toBe("Changed.");
+    link().click();
+    await until(() => page.store.docs.get("notes/a")!.state === "used", "used");
+    expect(page.copied).toEqual(["Changed."]);
+
+    await until(() => page.$("undo-copy"), "Undo");
+    expect(filledIn()).toBe("Changed.");
+    page.$("undo-copy").click();
+    await until(() => page.find("Copy"), "the note, ready again");
+  });
+
+  it("takes over a change that came without a key press", async () => {
+    const page = await openPage(seed);
+    page.press("Draw a Substack note");
+    page.box().value = "From another device.";
+    link().dispatchEvent(new Event("pointerdown"));
+    expect(filledIn()).toBe("From another device.");
+  });
+
+  it("opens LinkedIn for a LinkedIn post, and says to paste", async () => {
+    const page = await openPage({
+      ...BASE,
+      "notes/a": savedNote("t1", text, { kind: "linkedin" }),
+    });
+    page.$("kind-linkedin").click();
+    page.press("Draw a LinkedIn post");
+    expect(link().hostname).toBe("www.linkedin.com");
+    expect(page.text("today-note")).toContain("opens empty");
+  });
+
+  it("keeps the note in the pile when copying is refused", async () => {
+    const page = await openPage(seed, { refuseCopy: true });
+    page.press("Draw a Substack note");
+    link().click();
+    await until(() => page.find("I copied it"), "the way by hand");
+    expect(page.text("today-say")).toContain("Substack opens empty");
+    expect(page.store.docs.get("notes/a")!.state).toBe("pile");
+  });
+});
+
 describe("drawing", () => {
   const two = {
     ...BASE,
