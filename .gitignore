@@ -1,0 +1,35 @@
+# typescript
+node_modules/
+dist/
+coverage/
+reports/
+.stryker-tmp/
+*.tsbuildinfo
+npm-debug.log*
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.mutmut-cache
+html/
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,103 @@
+name: Quality Checks
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  # Weekly, so a new CVE or a decaying test suite shows up without a push
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  page:
+    name: 'page: TypeScript ${{ matrix.node-version }}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version:
+          - 22.x
+          - 24.x
+    steps:
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: page/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: page
+
+      - name: Run every quality gate
+        run: ./scripts/check-all.sh page
+
+  morning:
+    name: 'morning: Python ${{ matrix.python-version }}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version:
+          - '3.11'
+          - '3.12'
+          - '3.13'
+    steps:
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |-
+            morning/requirements.txt
+            morning/requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+        working-directory: morning
+
+      - name: Run every quality gate
+        run: ./scripts/check-all.sh morning
+
+  # The files no side owns. A side's own hooks run the same scripts as its
+  # check-all.sh, in the job above that has its tools.
+  shared:
+    name: Shared files
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Keep the hooks' tools between runs
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Run pre-commit hooks
+        env:
+          SKIP: page-format,page-lint,page-typecheck,morning-format,morning-lint,morning-typecheck,morning-complexity
+        run: |
+          pipx install pre-commit==4.7.0
+          pre-commit run --all-files --show-diff-on-failure

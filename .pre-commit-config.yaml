@@ -1,0 +1,118 @@
+# Pre-commit hooks for note-goblin
+# Install: pre-commit install
+# Run by hand: pre-commit run --all-files
+
+default_install_hook_types:
+  - pre-commit
+  - commit-msg
+default_language_version: {}
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args:
+          - --maxkb=500
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-symlinks
+      - id: detect-private-key
+      - id: fix-byte-order-marker
+      - id: mixed-line-ending
+        args:
+          - --fix=lf
+      - id: no-commit-to-branch
+        args:
+          - --branch
+          - main
+        stages:
+          - commit-msg
+      - id: check-toml
+      - id: check-ast
+      - id: debug-statements
+      - id: check-docstring-first
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args:
+          - --baseline
+          - .secrets.baseline
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages:
+          - commit-msg
+  - repo: local
+    hooks:
+      - id: page-format
+        name: 'page: Format (Prettier)'
+        entry: ./page/scripts/format.sh --fix
+        language: system
+        types_or:
+          - text
+        pass_filenames: false
+        files: ^page/
+      - id: page-lint
+        name: 'page: Lint (ESLint)'
+        entry: ./page/scripts/lint.sh --fix
+        language: system
+        types_or:
+          - text
+        pass_filenames: false
+        files: ^page/
+      - id: page-typecheck
+        name: 'page: Type check (tsc)'
+        entry: ./page/scripts/typecheck.sh
+        language: system
+        types_or:
+          - text
+        pass_filenames: false
+        files: ^page/
+  - repo: local
+    hooks:
+      - id: morning-format
+        name: 'morning: Format (isort + Black)'
+        entry: ./morning/scripts/format.sh --fix
+        language: system
+        types_or:
+          - python
+        pass_filenames: false
+        files: ^morning/
+      - id: morning-lint
+        name: 'morning: Lint (Ruff + Pylint + Vulture)'
+        entry: ./morning/scripts/lint.sh --fix
+        language: system
+        types_or:
+          - python
+        pass_filenames: false
+        files: ^morning/
+      - id: morning-typecheck
+        name: 'morning: Type check (mypy)'
+        entry: ./morning/scripts/typecheck.sh
+        language: system
+        types_or:
+          - python
+        pass_filenames: false
+        files: ^morning/
+      - id: morning-complexity
+        name: 'morning: Complexity (Radon + Xenon)'
+        entry: ./morning/scripts/complexity.sh
+        language: system
+        types_or:
+          - python
+        pass_filenames: false
+        files: ^morning/
+ci:
+  autofix_commit_msg: 'style: auto-fix by pre-commit hooks'
+  autoupdate_commit_msg: 'chore: update pre-commit hooks'
+  skip: []
