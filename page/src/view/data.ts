@@ -3,10 +3,11 @@ import { CodedError, services } from "./claude";
 import { byId, say } from "./dom";
 import { saveFile, TEXT_FILE } from "./files";
 import { now, remove } from "./store";
+import { rememberThought } from "./thoughts";
 import { touchVoice } from "./voice";
 
-/** What "Delete everything" takes away: all that the writer put in. */
-const OWN = [
+/** All that's saved for the writer. The guide for Claude isn't part of it. */
+const ALL = [
   "thoughts",
   "notes",
   "drafts",
@@ -15,8 +16,9 @@ const OWN = [
   "pictures",
   "voice",
   "state",
+  "settings",
+  "posts",
 ];
-const ALL = [...OWN, "settings", "posts"];
 
 async function read(name: string): Promise<{ id: string }[]> {
   if (!services.db) throw new CodedError("no_database");
@@ -59,11 +61,13 @@ export async function deleteData(): Promise<void> {
   yes.disabled = true;
   say("data-say", "Deleting…");
   try {
-    for (const name of OWN) {
+    for (const name of ALL) {
       for (const { id } of await read(name)) await remove(`${name}/${id}`);
     }
     touchVoice(false);
     byId<HTMLTextAreaElement>("voice-text").value = "";
+    byId<HTMLTextAreaElement>("thought").value = "";
+    rememberThought("");
     say("data-say", "Everything is deleted.");
   } catch {
     say(

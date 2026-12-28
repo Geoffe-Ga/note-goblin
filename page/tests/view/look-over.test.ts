@@ -71,7 +71,11 @@ describe("looking over new notes", () => {
     page.press("Drop", card);
     await until(() => card!.textContent!.includes("didn't work"), "words");
     page.press("Keep all that are left");
-    await until(() => page.text("undo-say") === "Kept 0 more.", "the count");
+    await until(
+      () => page.text("look-list").includes("Nothing was kept"),
+      "words",
+    );
+    expect(page.$("undo-row").hidden).toBe(true);
   });
 });
 

@@ -73,7 +73,7 @@ export function sourceLine(note: Note): HTMLElement | null {
   if (!source || !/^https:\/\//.test(source.url)) return null;
   return soft(
     "Draws on your post ",
-    h("a", { href: source.url }, source.title),
+    h("a", { href: source.url, rel: "noopener noreferrer" }, source.title),
     ".",
   );
 }

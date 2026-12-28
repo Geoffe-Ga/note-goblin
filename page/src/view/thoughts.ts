@@ -109,6 +109,7 @@ export async function saveThought(andWrite: boolean): Promise<void> {
     await setDoc(`thoughts/${id}`, thought);
     box.value = "";
     rememberThought("");
+    sureOf = "";
     say("thought-say", "Saved.");
     if (!saved.thoughts.has(id)) saved.thoughts.set(id, { id, ...thought });
     if (andWrite) void writeNotes(id);
@@ -160,6 +161,10 @@ async function askForNotes(
     }),
     signal,
   );
+
+  // It can be deleted in another window while Claude writes.
+  if (!saved.thoughts.has(id))
+    return "That thought is gone, so nothing was saved.";
 
   const got = readAnswer(value, known);
   if (got.question && !got.notes.length) {

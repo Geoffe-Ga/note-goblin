@@ -220,6 +220,7 @@ describe("the writer's data", () => {
     page.press("Delete everything");
     page.press("Delete everything", confirm);
     await until(() => page.text("data-say").endsWith("is deleted."), "it");
-    expect([...page.store.docs.keys()]).toEqual(["settings/main"]);
+    expect(page.store.docs.size).toBe(0);
+    expect(localStorage.getItem("ng-thought")).toBeNull();
   });
 });

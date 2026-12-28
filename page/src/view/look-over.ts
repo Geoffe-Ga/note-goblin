@@ -100,7 +100,8 @@ function makeCard(note: Note): Card {
   return { element, box };
 }
 
-async function keepRest(thoughtId: string): Promise<void> {
+/** Says whether it kept any. */
+async function keepRest(thoughtId: string): Promise<boolean> {
   const left = allNotes().filter(
     (n) => n.state === "new" && n.thoughtId === thoughtId,
   );
@@ -117,23 +118,27 @@ async function keepRest(thoughtId: string): Promise<void> {
       }
     }),
   );
+  if (!kept.length) return false;
   offerUndo(`Kept ${kept.length} more.`, () =>
     Promise.all(kept.map(backToNew)),
   );
+  return true;
 }
 
 function makeGroup(thoughtId: string): Group {
   const title = h("p", { class: "text" });
+  const out = status();
   const all = button(
     "Keep all that are left",
     async () => {
       all.disabled = true;
-      await keepRest(thoughtId);
+      const isKept = await keepRest(thoughtId);
+      out.textContent = isKept ? "" : "Nothing was kept. Try again.";
       all.disabled = false;
     },
     { class: "alt" },
   );
-  const end = row(all);
+  const end = h("div", {}, row(all), out);
   return { element: h("div", { class: "group" }, title, end), title, end };
 }
 

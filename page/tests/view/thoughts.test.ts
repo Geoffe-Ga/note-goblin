@@ -77,6 +77,10 @@ describe("saving a thought", () => {
     expect(page.store.all("thoughts")).toHaveLength(1);
     page.press("Just save it");
     await until(() => page.store.all("thoughts").length === 2, "both");
+
+    page.type(page.$<HTMLTextAreaElement>("thought"), "Tests should be small!");
+    page.press("Just save it");
+    expect(page.text("thought-say")).toContain("nearly the same");
   });
 });
 
@@ -153,6 +157,21 @@ describe("asking Claude", () => {
     page.press("Write notes");
     page.press("Stop");
     await until(() => page.text("thought-list").includes("Stopped."), "words");
+  });
+
+  it("saves nothing for a thought that was deleted meanwhile", async () => {
+    let finish!: (answer: unknown) => void;
+    const page = await openPage(BASE, {
+      hash,
+      answer: () => new Promise((resolve) => (finish = resolve)),
+    });
+    page.press("Write notes");
+    await until(() => page.asked.length, "the question to Claude");
+    await page.store.doc("thoughts/t1").delete();
+    await tick(20);
+    finish({ notes: [{ text: "The login test." }] });
+    await until(() => page.text("thought-say").includes("is gone"), "words");
+    expect(page.store.all("notes")).toEqual([]);
   });
 
   it("asks for more from another angle, and leaves repeats out", async () => {
