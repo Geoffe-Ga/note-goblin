@@ -15,13 +15,14 @@ starts with the fifth saved thought.
    different lengths. If the thought is too thin, it asks one question first.
 3. **Look over.** Keep, change or drop each one. Only kept ones can be drawn.
 4. **Draw.** One comes out at random, on the page or in a message on weekdays.
-   Change it, copy it, post it. Copying takes it out of the pile.
+   Change it, then open Substack or LinkedIn with the text filled in, or copy it.
+   Either way it leaves the pile, and Undo puts it back.
 5. **Sift.** Go through old notes one at a time, in a chat.
 
 ### What it promises
 
-- **Nothing gets posted by itself.** There's no connection to Substack or
-  LinkedIn at all.
+- **Nothing gets posted by itself.** The page only opens Substack or LinkedIn with
+  the text filled in. The writer presses Post there.
 - **The draw is fair.** Each note that can come up has the same chance, from a
   cryptographically secure source. Two posts from one thought are at least seven
   days apart, unless nothing else is left, and then it says so.
