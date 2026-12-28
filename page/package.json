@@ -6,7 +6,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --format=iife --target=es2022 --outfile=dist/app.js && esbuild src/fonts.css --bundle --loader:.woff2=file --asset-names=fonts/[name] --outfile=dist/fonts.css && node scripts/font-licenses.mjs && cp public/* dist/",
+    "build": "esbuild src/main.ts --bundle --format=iife --target=es2022 --outfile=dist/app.js && esbuild src/fonts.css --bundle --loader:.woff2=dataurl --outfile=dist/fonts.css && node scripts/font-licenses.mjs && cp public/* dist/",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
@@ -21,6 +21,7 @@
     "@eslint/js": "10.0.1",
     "@fontsource/familjen-grotesk": "5.3.1",
     "@fontsource/figtree": "5.3.1",
+    "@fontsource/newsreader": "5.3.1",
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/jest-runner": "10.2.0",
     "@types/jest": "29.5.14",

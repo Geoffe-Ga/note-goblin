@@ -10,6 +10,7 @@ import {
 import { askToDelete, deleteData, downloadData, keepData } from "./view/data";
 import { byId, grow, say, warn } from "./view/dom";
 import { renderLookOver, undo } from "./view/look-over";
+import { refreshPictures } from "./view/picture";
 import {
   COLLECTIONS,
   DOCUMENTS,
@@ -45,6 +46,7 @@ function render(): void {
   renderThoughts();
   renderLookOver();
   renderVoice();
+  refreshPictures();
 }
 
 /** Shows the view that the address names, or Today. */

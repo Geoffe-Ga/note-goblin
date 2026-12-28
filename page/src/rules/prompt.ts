@@ -140,7 +140,14 @@ export function picturePrompt(text: string, another: boolean): string {
 ${text}
 </post>
 
-A small diagram that shows its idea (two things compared, a cycle, a before and after) or one clear object. Make it as an SVG with viewBox="0 0 1200 1200", a flat full background, at most five colors, thick shapes and at most eight words of text, each at least 56 units high in Helvetica or Arial and well inside the edges. Use the ground #ffd23f, ink #1b1c22 and #2b2f8f unless the subject has colors of its own. No script, no CSS, no links, no outside images or fonts, no logo, no known character and no real person.${different}
+Make it look like a quiet scene cut from paper: one object or one small place that stands for the post's idea. Take it from the post itself. If nothing in it can be seen, use something from a creek, like stones, water, a bridge or reeds. It's a scene, not a diagram.
+
+- An SVG with viewBox="0 0 1200 1200" and a flat background over all of it.
+- 5 to 20 large, flat, filled shapes with slightly uneven edges, as if cut by hand. No outlines, no gradients and no small details.
+- Only these colors: the ground #eee7da, stone #7d776c, water #5d7f86 and #8fb0b3, and clay #b2674a for one small part that matters most. Two shapes in the same color never touch.
+- One main thing, about half as wide as the picture and a little below the middle. It stands or lies on something. Leave the rest of the ground empty.
+- No words, letters, numbers, arrows, faces, hands or people. No logo and no known character.
+- No script, no CSS, no links, no outside images.${different}
 
 Reply with only this JSON: {"alt": "what the picture shows, in one sentence", "svg": "<svg ...>...</svg>"}`;
 }

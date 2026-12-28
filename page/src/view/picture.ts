@@ -1,70 +1,124 @@
-import { quoteCard, readPicture } from "../rules/picture";
+import { readPicture } from "../rules/picture";
 import { picturePrompt } from "../rules/prompt";
-import type { Note, Picture } from "../rules/types";
+import { QUOTE, quoteLine, quotePage } from "../rules/quote";
+import type { Note } from "../rules/types";
 import { askClaude, explain } from "./claude";
 import { button, h, row, status } from "./dom";
 import { type FileWords, saveFile } from "./files";
 import { textOf } from "./note-box";
 import { now, patch, remove, saved, setDoc } from "./store";
 
-const SIDE = 1200;
+const SIDE = QUOTE.side;
 const PICTURE_FILE: FileWords = {
   done: "Handed to your device.",
   failed: "It didn't save. Press and hold the picture instead.",
   unavailable:
     "It can't be saved from here. Press and hold the picture instead.",
 };
+interface Png {
+  blob: Blob;
+  url: string;
+}
 
-/** Turns a drawing into a PNG, because Substack and LinkedIn take no SVG. */
-function toPng(svg: string): Promise<{ blob: Blob; url: string }> {
-  return new Promise((resolve, reject) => {
-    const failed = (): void => reject(new Error("The picture didn't load"));
-    const image = new Image();
-    image.onerror = failed;
-    image.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = SIDE;
-      canvas.getContext("2d")?.drawImage(image, 0, 0, SIDE, SIDE);
-      canvas.toBlob((blob) => {
-        if (blob) resolve({ blob, url: canvas.toDataURL("image/png") });
-        else failed();
-      }, "image/png");
-    };
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+/** Makes a PNG, because Substack and LinkedIn take no SVG. */
+function toPng(paint: (canvas: CanvasRenderingContext2D) => void) {
+  return new Promise<Png>((resolve, reject) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = SIDE;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This device can't draw");
+    paint(context);
+    canvas.toBlob((blob) => {
+      if (blob) resolve({ blob, url: canvas.toDataURL("image/png") });
+      else reject(new Error("The picture came out empty"));
+    }, "image/png");
   });
 }
 
-function pictureOf(note: Note): Picture | null {
+async function drawingPng(svg: string): Promise<Png> {
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const loading = new Image();
+    loading.onerror = () => reject(new Error("The picture didn't load"));
+    loading.onload = () => resolve(loading);
+    loading.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
+  return toPng((canvas) => canvas.drawImage(image, 0, 0, SIDE, SIDE));
+}
+
+/** Drawn by code, so that the words are always right. */
+async function quotePng(line: string): Promise<Png> {
+  // Without the font, the picture still comes, in the next font of the list.
+  await document.fonts.load(QUOTE.font, line).catch(() => undefined);
+  return toPng((canvas) => {
+    canvas.font = QUOTE.font;
+    const page = quotePage(line, (text) => canvas.measureText(text).width);
+    canvas.fillStyle = QUOTE.ground;
+    canvas.fillRect(0, 0, SIDE, SIDE);
+    canvas.fillStyle = QUOTE.mark;
+    canvas.fillRect(page.x, page.mark.y, page.mark.width, page.mark.height);
+    canvas.fillStyle = QUOTE.ink;
+    canvas.font = QUOTE.font.replace("100px", `${page.size}px`);
+    for (const { text, y } of page.lines) canvas.fillText(text, page.x, y);
+  });
+}
+
+interface Shown {
+  alt: string;
+  png: () => Promise<Png>;
+}
+
+/** The picture that the writer asked for, if there is one. */
+function pictureOf(note: Note): Shown | null {
+  const { quote } = note;
+  if (quote) {
+    return {
+      alt: `A white card with the words: ${quote}`,
+      png: () => quotePng(quote),
+    };
+  }
   const drawn = saved.pictures.get(note.id);
-  if (drawn || !note.card) return drawn ?? null;
-  return {
-    svg: quoteCard(note.card),
-    alt: `A yellow card that says: ${note.card}`,
-  };
+  return drawn ? { alt: drawn.alt, png: () => drawingPng(drawn.svg) } : null;
 }
 
 /** The notes that Claude is drawing for, so nobody asks twice at once. */
 const drawing = new Set<string>();
+
+const REFRESH = "note-goblin:saved";
+/** Shows the pictures that arrived after their notes did. */
+export function refreshPictures(): void {
+  for (const each of document.querySelectorAll("[data-picture]")) {
+    each.dispatchEvent(new Event(REFRESH));
+  }
+}
 
 /** A note's picture, or the button that asks for one. */
 export function picture(note: Note): HTMLElement {
   const wrap = h("div", { class: "picture", "data-picture": note.id });
   const out = status();
   const path = `pictures/${note.id}`;
+  const latest = (): Note => saved.notes.get(note.id) ?? note;
+  /** What shows now, so that a picture that arrives later can take its place. */
+  let shownAs: string | null | undefined;
+
+  async function setQuote(quote: string): Promise<void> {
+    await patch(`notes/${note.id}`, { quote });
+    latest().quote = quote;
+  }
 
   async function draw(): Promise<void> {
     if (drawing.has(note.id)) return;
     drawing.add(note.id);
     out.textContent = "Claude is drawing. It can take a minute.";
     try {
-      const latest = saved.notes.get(note.id) ?? note;
+      const isAnother = saved.pictures.has(note.id);
       const answer = await askClaude(
-        picturePrompt(textOf(latest), pictureOf(note) !== null),
+        picturePrompt(textOf(latest()), isAnother),
       );
       const drawn = readPicture(answer);
       if (drawn) {
         await setDoc(path, { ...drawn, at: now() });
         saved.pictures.set(note.id, drawn);
+        if (latest().quote) await setQuote("");
         show();
       } else out.textContent = "That drawing couldn't be used. Try again.";
     } catch (error) {
@@ -73,32 +127,53 @@ export function picture(note: Note): HTMLElement {
     drawing.delete(note.id);
   }
 
-  async function leaveOut(): Promise<void> {
+  async function orSay(work: () => Promise<void>): Promise<void> {
     try {
-      if (saved.pictures.has(note.id)) await remove(path);
-      if (note.card) await patch(`notes/${note.id}`, { card: "" });
-      saved.pictures.delete(note.id);
-      note.card = "";
+      await work();
       show();
     } catch {
       out.textContent = "That didn't work. Try again.";
     }
   }
 
-  function showPicture({ svg, alt }: Picture): void {
+  const leaveOut = (): Promise<void> =>
+    orSay(async () => {
+      if (latest().quote) await setQuote("");
+      if (saved.pictures.has(note.id)) await remove(path);
+      saved.pictures.delete(note.id);
+    });
+
+  /** Asks which kind of picture it should be. */
+  function offer(): void {
+    out.textContent = "";
+    const line = quoteLine(textOf(latest()), note.card);
+    const kinds = row(
+      line &&
+        button("Quote a line", () => orSay(() => setQuote(line)), {
+          class: "alt",
+        }),
+      button("Have Claude draw one", draw, { class: "alt" }),
+      button("Never mind", show, { class: "link" }),
+    );
+    kinds.dataset.kinds = "";
+    wrap.replaceChildren(kinds, out);
+    kinds.querySelector("button")!.focus();
+  }
+
+  function showPicture({ alt, png }: Shown): void {
     const image = h("img", { alt, width: SIDE, height: SIDE });
-    let png = new Blob();
+    let file = new Blob();
     const save = button(
       "Save picture",
       async () => {
         const name = `note-goblin-${note.id}.png`;
-        out.textContent = await saveFile(name, png, PICTURE_FILE);
+        out.textContent = await saveFile(name, file, PICTURE_FILE);
       },
       { class: "alt", disabled: true },
     );
-    toPng(svg).then(
+    png().then(
       ({ blob, url }) => {
-        png = blob;
+        file = blob;
         image.src = url;
         save.disabled = false;
       },
@@ -110,7 +185,7 @@ export function picture(note: Note): HTMLElement {
       image,
       row(
         save,
-        button("Another picture", draw, { class: "link" }),
+        button("Another picture", offer, { class: "link" }),
         button("Leave it out", leaveOut, { class: "link" }),
       ),
       out,
@@ -119,16 +194,22 @@ export function picture(note: Note): HTMLElement {
 
   function show(): void {
     out.textContent = "";
-    const drawn = pictureOf(note);
-    if (drawn) showPicture(drawn);
+    const shown = pictureOf(latest());
+    shownAs = shown?.alt ?? null;
+    if (shown) showPicture(shown);
     else {
       wrap.replaceChildren(
-        button("Add a picture", draw, { class: "link" }),
+        button("Add a picture", offer, { class: "link" }),
         out,
       );
     }
   }
 
   show();
+  wrap.addEventListener(REFRESH, () => {
+    const isAsking = wrap.querySelector("[data-kinds]") !== null;
+    const isNew = (pictureOf(latest())?.alt ?? null) !== shownAs;
+    if (isNew && !isAsking && !drawing.has(note.id)) show();
+  });
   return wrap;
 }

@@ -124,7 +124,8 @@ class FakeStore implements Database {
 }
 
 /** jsdom draws nothing, so a picture loads at once and comes out empty. */
-function fakePictures(works: boolean): void {
+function fakePictures(works: boolean): string[] {
+  const words: string[] = [];
   class LoadedImage {
     onload?: () => void;
     onerror?: () => void;
@@ -134,10 +135,25 @@ function fakePictures(works: boolean): void {
   }
   Object.assign(globalThis, { Image: LoadedImage });
   Object.assign(HTMLCanvasElement.prototype, {
-    getContext: () => ({ drawImage: () => undefined }),
-    toBlob: (done: (blob: Blob) => void) => done(new Blob(["png"])),
+    getContext: () => ({
+      drawImage: () => undefined,
+      fillRect: () => undefined,
+      fillText: (text: string) => words.push(text),
+      measureText: (text: string) => ({ width: text.length * 50 }),
+    }),
+    toBlob: (done: (blob: Blob | null) => void) =>
+      done(works ? new Blob(["png"]) : null),
     toDataURL: () => "data:image/png;base64,",
   });
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: {
+      load: async () => {
+        if (!works) throw new Error("no font");
+      },
+    },
+  });
+  return words;
 }
 
 export interface PageOptions {
@@ -204,7 +220,7 @@ export async function openPage(seed: Seed = {}, options: PageOptions = {}) {
 
   document.body.innerHTML = BODY;
   history.replaceState(null, "", options.hash ?? "#");
-  fakePictures(!options.brokenPictures);
+  const drawnWords = fakePictures(!options.brokenPictures);
   window.scrollTo = () => undefined;
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
@@ -252,6 +268,8 @@ export async function openPage(seed: Seed = {}, options: PageOptions = {}) {
     files,
     copied,
     hot,
+    /** The words that were drawn on pictures. */
+    drawnWords,
     $,
     find,
     /** The text of the element with this id. */
