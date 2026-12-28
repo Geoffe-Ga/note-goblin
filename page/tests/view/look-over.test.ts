@@ -1,4 +1,4 @@
-import { BASE, closePage, openPage, savedNote, tick, until } from "./open-page";
+import { BASE, closePage, openPage, savedNote, until } from "./open-page";
 
 afterEach(closePage);
 
@@ -63,17 +63,23 @@ describe("looking over new notes", () => {
     await until(() => page.cards().length === 3, "all three");
   });
 
+  it("learns nothing from a note that didn't save", async () => {
+    const page = await openPage(seed, { hash });
+    const [card] = page.cards();
+    // Only the note is gone, so any other write would still work.
+    page.store.docs.delete("notes/a");
+    page.type(card!.querySelector("textarea")!, "Aaa changed");
+    page.press("Keep", card);
+    await until(() => card!.textContent!.includes("didn't save"), "words");
+    expect(page.store.docs.has("edits/a")).toBe(false);
+  });
+
   it("says when something didn't save", async () => {
     const page = await openPage(seed, { hash });
     page.store.offline = true;
     const [card] = page.cards();
-    page.type(card!.querySelector("textarea")!, "Aaa changed");
     page.press("Keep", card);
     await until(() => card!.textContent!.includes("didn't save"), "words");
-    page.store.offline = false;
-    await tick(20);
-    expect(page.store.docs.has("edits/a")).toBe(false);
-    page.store.offline = true;
     page.press("Drop", card);
     await until(() => card!.textContent!.includes("didn't work"), "words");
     page.press("Keep all that are left");
