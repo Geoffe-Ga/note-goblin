@@ -34,6 +34,7 @@ describe("looking over new notes", () => {
     expect(page.store.docs.get("edits/a")!.before).toBe("Aaa");
     page.press("Undo");
     await until(() => page.cards().length === 3, "the card again");
+    await until(() => !page.store.docs.has("edits/a"), "no edit");
   });
 
   it("deletes a dropped note, and can bring it back", async () => {
@@ -60,6 +61,17 @@ describe("looking over new notes", () => {
     await until(() => page.cards().length === 1, "one card");
     page.press("Undo");
     await until(() => page.cards().length === 3, "all three");
+  });
+
+  it("learns nothing from a note that didn't save", async () => {
+    const page = await openPage(seed, { hash });
+    const [card] = page.cards();
+    // Only the note is gone, so any other write would still work.
+    page.store.docs.delete("notes/a");
+    page.type(card!.querySelector("textarea")!, "Aaa changed");
+    page.press("Keep", card);
+    await until(() => card!.textContent!.includes("didn't save"), "words");
+    expect(page.store.docs.has("edits/a")).toBe(false);
   });
 
   it("says when something didn't save", async () => {

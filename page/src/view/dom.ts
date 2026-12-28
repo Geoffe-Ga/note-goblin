@@ -62,14 +62,16 @@ export function grow(box: HTMLTextAreaElement): void {
 export const many = (n: number, one: string, more = `${one}s`): string =>
   `${n} ${n === 1 ? one : more}`;
 
+/** The page is in English, so its dates are too. */
+const LOCALE = "en-US";
 export const shortDay = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, {
+  new Date(iso).toLocaleDateString(LOCALE, {
     month: "short",
     day: "numeric",
   });
 
 export const clock = (hour: number): string =>
-  new Date(2026, 0, 5, hour).toLocaleTimeString(undefined, { hour: "numeric" });
+  new Date(2026, 0, 5, hour).toLocaleTimeString(LOCALE, { hour: "numeric" });
 
 export const newestFirst = <T extends { at: string }>(items: Iterable<T>) =>
   [...items].sort((a, b) => b.at.localeCompare(a.at));
