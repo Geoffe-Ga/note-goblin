@@ -95,30 +95,77 @@ describe("a picture", () => {
   const box = { alt: "Two boxes", svg: '<svg><rect width="9"/></svg>' };
   const seed = {
     ...BASE,
-    "notes/a": fresh("Aaa", { card: "Aaa" }),
-    "notes/b": fresh("Bbbbb"),
+    "notes/a": fresh("One. Aaa is strong.", { card: "Aaa is strong." }),
+    "notes/b": fresh("word ".repeat(40)),
   };
   const of = (id: string) =>
     document.querySelector<HTMLElement>(`[data-picture="${id}"]`)!;
+  const image = (id: string) => of(id).querySelector("img");
+  type Opened = Awaited<ReturnType<typeof openPage>>;
 
-  it("comes from a strong line, or from Claude, and can be left out", async () => {
+  async function quoteIt(page: Opened): Promise<void> {
+    page.press("Add a picture", of("a"));
+    page.press("Quote a line", of("a"));
+    await until(() => image("a"), "the quote");
+  }
+
+  it("comes only when it's asked for", async () => {
+    const page = await openPage(seed, { hash });
+    expect(document.querySelector(".picture img")).toBeNull();
+    page.press("Add a picture", of("a"));
+    expect(document.activeElement!.textContent).toBe("Quote a line");
+    page.press("Never mind", of("a"));
+    expect(page.find("Add a picture", of("a"))).toBeDefined();
+    expect(page.asked).toHaveLength(0);
+  });
+
+  it("quotes the strong line, saves that, and can be left out", async () => {
+    const page = await openPage(seed, { hash });
+    await quoteIt(page);
+    expect(image("a")!.alt).toBe("A white card with the words: Aaa is strong.");
+    await until(() => page.drawnWords.length, "the words");
+    expect(page.drawnWords.join(" ")).toBe("Aaa is strong.");
+    expect(page.store.docs.get("notes/a")!.quote).toBe("Aaa is strong.");
+
+    page.press("Leave it out", of("a"));
+    await until(() => page.find("Add a picture", of("a")), "the button");
+    expect(page.store.docs.get("notes/a")).toMatchObject({
+      quote: "",
+      card: "Aaa is strong.",
+    });
+  });
+
+  it("offers only a drawing when no line is short enough", async () => {
     const page = await openPage(seed, { hash, answer: () => box });
-    expect(of("a").querySelector("img")!.alt).toContain("yellow card");
     page.press("Add a picture", of("b"));
-    await until(() => of("b").querySelector("img"), "the drawing");
+    expect(page.find("Quote a line", of("b"))).toBeUndefined();
+    page.press("Have Claude draw one", of("b"));
+    await until(() => image("b"), "the drawing");
     expect(page.store.docs.get("pictures/b")).toMatchObject({
       alt: "Two boxes",
     });
-
     page.press("Leave it out", of("b"));
     await until(() => !page.store.docs.has("pictures/b"), "no drawing");
-    page.press("Leave it out", of("a"));
-    await until(() => page.store.docs.get("notes/a")!.card === "", "no card");
-    await until(() => page.find("Add a picture", of("a")), "the button");
+  });
+
+  it("can change from a quote to a drawing", async () => {
+    const page = await openPage(seed, { hash, answer: () => box });
+    await quoteIt(page);
+    page.press("Another picture", of("a"));
+    page.press("Have Claude draw one", of("a"));
+    await until(() => image("a")?.alt === "Two boxes", "the drawing");
+    expect(page.store.docs.get("notes/a")!.quote).toBe("");
+  });
+
+  it("still shows a drawing that was saved before", async () => {
+    const saved = { ...seed, "pictures/a": { ...box, at: "2026-12-27" } };
+    await openPage(saved, { hash });
+    expect(image("a")!.alt).toBe("Two boxes");
   });
 
   it("can be saved", async () => {
     const page = await openPage(seed, { hash });
+    await quoteIt(page);
     await until(() => !page.find("Save picture")!.disabled, "the picture");
     page.press("Save picture");
     await until(() => page.files.length, "the file");
@@ -135,12 +182,14 @@ describe("a picture", () => {
     ],
   ])("says so %s", async (_, options, words) => {
     const page = await openPage(seed, { hash, ...options });
-    page.press("Another picture", of("a"));
+    page.press("Add a picture", of("a"));
+    page.press("Have Claude draw one", of("a"));
     await until(() => of("a").textContent!.includes(words), words);
   });
 
   it("says so when it can't be shown, saved or left out", async () => {
     const page = await openPage(seed, { hash, brokenPictures: true });
+    await quoteIt(page);
     await until(() => of("a").textContent!.includes("couldn't be shown"), "it");
     page.store.offline = true;
     page.press("Leave it out", of("a"));

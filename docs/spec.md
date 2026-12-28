@@ -16,7 +16,8 @@ starts with the fifth saved thought.
 3. **Look over.** Keep, change or drop each one. Only kept ones can be drawn.
 4. **Draw.** One comes out at random, on the page or in a message on weekdays.
    Change it, then open Substack or LinkedIn with the text filled in, or copy it.
-   Either way it leaves the pile, and Undo puts it back.
+   Either way it leaves the pile, and Undo puts it back. A picture comes only when
+   it's asked for: one line of the note on a white card, or a drawing by Claude.
 5. **Sift.** Go through old notes one at a time, in a chat.
 
 ### What it promises

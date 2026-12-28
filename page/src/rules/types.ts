@@ -43,6 +43,8 @@ export interface Note {
   flags?: Flag[];
   /** A line from the note that can stand on a picture. */
   card?: string;
+  /** The line on its quote picture, once the writer asked for one. */
+  quote?: string;
   passage?: string;
   source?: Source | null;
   well?: boolean;

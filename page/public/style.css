@@ -221,6 +221,7 @@ button[aria-pressed="true"].alt {
   display: block;
   width: min(100%, 360px);
   height: auto;
+  border: 1px solid var(--line);
   border-radius: 4px;
   margin: 14px 0 0;
 }

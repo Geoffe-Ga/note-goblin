@@ -66,6 +66,15 @@ describe("the other prompts", () => {
     expect(picturePrompt("TEXT", false)).not.toContain("different idea");
     expect(picturePrompt("TEXT", true)).toMatch(/TEXT[\s\S]*different idea/);
   });
+
+  it("asks for a cut-paper scene in the picked colors, without words", () => {
+    const prompt = picturePrompt("TEXT", false);
+    const colors = new Set(prompt.match(/#[0-9a-f]{6}/g));
+    expect(colors).toEqual(
+      new Set(["#eee7da", "#7d776c", "#5d7f86", "#8fb0b3", "#b2674a"]),
+    );
+    expect(prompt).toContain("No words, letters, numbers, arrows, faces");
+  });
 });
 
 describe("passages", () => {
