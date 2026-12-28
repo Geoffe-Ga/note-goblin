@@ -24,6 +24,10 @@ function wrap(text: string, perLine: number): string[] {
   return lines;
 }
 
+/** Cuts a word that's wider than the card, like a long address. */
+const cut = (line: string, perLine: number): string[] =>
+  line.match(new RegExp(`.{1,${perLine}}`, "gu")) ?? [];
+
 /** The biggest letters that let the whole line fit on the card. */
 function fit(text: string): { size: number; lines: string[] } {
   for (let size = BIGGEST; ; size -= STEP) {
@@ -32,7 +36,10 @@ function fit(text: string): { size: number; lines: string[] } {
     const fits =
       lines.length * size * LINE <= MOST_HEIGHT &&
       lines.every((line) => line.length <= perLine);
-    if (fits || size <= SMALLEST) return { size, lines };
+    if (fits) return { size, lines };
+    if (size <= SMALLEST) {
+      return { size, lines: lines.flatMap((line) => cut(line, perLine)) };
+    }
   }
 }
 
@@ -75,7 +82,7 @@ const ATTRIBUTES = new Set(
   clip-rule`.split(/\s+/),
 );
 /** A value may point at a part of the same drawing, and nowhere else. */
-const POINTS_OUTSIDE = /url\(\s*(?!#)/i;
+const POINTS_OUTSIDE = /url\((?!\s*['"]?#)/i;
 
 function cleanElement(element: Element): void {
   for (const { name, value } of [...element.attributes]) {

@@ -87,9 +87,7 @@ describe("a picture", () => {
 
   it("comes from a strong line, or from Claude, and can be left out", async () => {
     const page = await openPage(seed, { hash, answer: () => box });
-    expect(of("a").querySelector("img")!.alt).toContain(
-      "a yellow card".slice(2),
-    );
+    expect(of("a").querySelector("img")!.alt).toContain("yellow card");
     page.press("Add a picture", of("b"));
     await until(() => of("b").querySelector("img"), "the drawing");
     expect(page.store.docs.get("pictures/b")).toMatchObject({
