@@ -15,6 +15,11 @@ describe("quoteCard", () => {
     expect(sizeOf("word ".repeat(30))).toBeLessThan(104);
     expect(sizeOf("word ".repeat(300))).toBe(44);
   });
+
+  it("cuts a word that's wider than the card", () => {
+    const lines = quoteCard("w".repeat(100)).match(/>w+</g)!;
+    expect(lines.map((line) => line.length - 2)).toEqual([40, 40, 20]);
+  });
 });
 
 describe("readPicture", () => {
@@ -73,6 +78,11 @@ describe("readPicture", () => {
     expect(draw(`<rect ${attribute} width="9"/>`)!.svg).toBe(
       '<svg xmlns="http://www.w3.org/2000/svg"><rect width="9"/></svg>',
     );
+  });
+
+  it("keeps a fill from the drawing itself, quoted or not", () => {
+    const svg = draw(`<rect fill="url( '#g' )"/><rect fill="url(#g)"/>`)!.svg;
+    expect(svg.match(/fill=/g)).toHaveLength(2);
   });
 
   it("takes off a handler on the drawing itself", () => {

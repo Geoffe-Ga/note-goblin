@@ -3,11 +3,217 @@
   <head>
     <meta charset="utf-8" />
     <title>Note Goblin</title>
+    <meta
+      name="claude:search"
+      content="A private notebook that turns a jotted thought into short Substack notes and LinkedIn posts. You save a thought, look over the notes Claude writes in your voice, then draw one at random into an edit box and copy it. A small green goblin peeks over a sheet of paper on a yellow ground. Also known as a note generator, a post drafter or an idea pile."
+    />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;600&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <h1>Note Goblin</h1>
-    <p id="state" role="status">Loading…</p>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header>
+      <h1>Note Goblin</h1>
+      <nav aria-label="Pages">
+        <a href="#today" id="tab-today">Today</a>
+        <a href="#thoughts" id="tab-thoughts">Thoughts</a>
+        <a href="#look-over" id="tab-look-over"
+          >Look over <span id="new-count" hidden></span
+        ></a>
+        <a href="#voice" id="tab-voice">Voice</a>
+      </nav>
+    </header>
+    <p id="state" role="status">Loading what you've saved…</p>
+
+    <main id="main" tabindex="-1">
+      <section id="view-today" aria-labelledby="h-today">
+        <h2 id="h-today" class="sr">Today</h2>
+        <div class="switch" role="group" aria-label="Which pile">
+          <button type="button" id="kind-substack" aria-pressed="true">
+            Substack note
+          </button>
+          <button type="button" id="kind-linkedin" aria-pressed="false">
+            LinkedIn post
+          </button>
+        </div>
+        <div class="desk">
+          <svg
+            class="goblin"
+            viewBox="0 0 220 104"
+            role="img"
+            aria-label="A small green goblin with a pencil behind its ear, looking over the top of the paper"
+          >
+            <path
+              d="M62 62 C38 34 18 28 2 30 C10 56 30 76 64 84Z"
+              fill="#4f8a4b"
+            />
+            <path
+              d="M58 66 C42 46 28 40 16 39 C24 56 38 68 60 76Z"
+              fill="#e58f7d"
+            />
+            <path
+              d="M158 62 C182 34 202 28 218 30 C210 56 190 76 156 84Z"
+              fill="#41763e"
+            />
+            <path
+              d="M162 66 C178 46 192 40 204 39 C196 56 182 68 160 76Z"
+              fill="#cf7867"
+            />
+            <path
+              d="M52 104 C48 46 74 14 110 14 C146 14 172 46 168 104Z"
+              fill="#5f9f59"
+            />
+            <path
+              d="M110 14 C146 14 172 46 168 104 L140 104 C148 62 136 28 110 14Z"
+              fill="#4f8a4b"
+            />
+            <path
+              d="M100 16 C98 6 104 2 110 6 C116 1 122 6 119 16Z"
+              fill="#2f5a34"
+            />
+            <ellipse cx="88" cy="66" rx="17" ry="18" fill="#fffdf4" />
+            <ellipse cx="134" cy="66" rx="17" ry="18" fill="#fffdf4" />
+            <circle id="eye-l" cx="90" cy="73" r="7.5" fill="#1b1c22" />
+            <circle id="eye-r" cx="132" cy="73" r="7.5" fill="#1b1c22" />
+            <circle cx="93" cy="70" r="2.2" fill="#fff" />
+            <circle cx="135" cy="70" r="2.2" fill="#fff" />
+            <path
+              d="M68 46 Q86 36 104 48"
+              fill="none"
+              stroke="#2f5a34"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M118 48 Q136 36 154 46"
+              fill="none"
+              stroke="#2f5a34"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M101 84 Q111 74 121 84 Q124 96 111 97 Q98 96 101 84Z"
+              fill="#41763e"
+            />
+            <g transform="translate(16 2) rotate(-24 176 40)">
+              <rect x="150" y="35" width="50" height="9" fill="#2b2f8f" />
+              <rect x="150" y="35" width="50" height="3" fill="#5a60cf" />
+              <path d="M200 35 L213 39.5 L200 44Z" fill="#f0c9a0" />
+              <path d="M208 38 L213 39.5 L208 41Z" fill="#1b1c22" />
+              <rect x="143" y="35" width="7" height="9" fill="#e58f7d" />
+            </g>
+          </svg>
+          <div class="paper" id="paper">
+            <div id="today-empty"></div>
+            <div id="today-note" hidden></div>
+          </div>
+        </div>
+        <p id="today-count"></p>
+        <p id="habit-link" hidden>
+          <a href="#voice"
+            >I noticed something about your edits. Have a look?</a
+          >
+        </p>
+        <div id="result" class="paper" hidden></div>
+        <details id="used" hidden>
+          <summary>What you've used</summary>
+          <ul id="used-list" class="plain"></ul>
+        </details>
+      </section>
+
+      <section id="view-thoughts" aria-labelledby="h-thoughts" hidden>
+        <h2 id="h-thoughts">What's on your mind?</h2>
+        <form id="thought-form">
+          <label for="thought"
+            >A thought, in your own words. Rough is fine.</label
+          >
+          <textarea id="thought" rows="4"></textarea>
+          <div class="row">
+            <button type="submit" id="save-write">Save and write notes</button
+            ><button type="button" class="alt" id="save-only">
+              Just save it
+            </button>
+          </div>
+          <p class="say" id="thought-say" role="status"></p>
+        </form>
+        <h3 id="h-saved">Saved thoughts</h3>
+        <ul id="thought-list" class="plain"></ul>
+        <p id="thought-none">None yet.</p>
+      </section>
+
+      <section id="view-look-over" aria-labelledby="h-look" hidden>
+        <h2 id="h-look">Look over the new ones</h2>
+        <p id="look-intro">
+          Keep the ones you'd stand behind. Only those can be drawn.
+        </p>
+        <div class="row" id="undo-row" hidden>
+          <span id="undo-say"></span
+          ><button type="button" class="alt" id="undo">Undo</button>
+        </div>
+        <div id="look-list"></div>
+      </section>
+
+      <section id="view-voice" aria-labelledby="h-voice" hidden>
+        <h2 id="h-voice">Your voice file</h2>
+        <p>
+          Claude reads this before every note. Change anything that doesn't
+          sound like you.
+        </p>
+        <div id="proposed"></div>
+        <label for="voice-text">The file</label>
+        <textarea id="voice-text" rows="18" spellcheck="true"></textarea>
+        <div class="row">
+          <button type="button" id="voice-save">Save the file</button
+          ><button type="button" class="alt" id="voice-download">
+            Download as .md
+          </button>
+        </div>
+        <p class="say" id="voice-say" role="status"></p>
+        <h3>When they come</h3>
+        <p id="morning-line"></p>
+        <h3>Your published posts</h3>
+        <p id="post-count"></p>
+        <details>
+          <summary>Show the list</summary>
+          <ul id="post-list" class="plain"></ul>
+        </details>
+        <h3>What makes a good note</h3>
+        <ul id="rule-list"></ul>
+        <p class="soft">
+          Substack says little about what its feed rewards. It says that no
+          format is favored, and that steady posting and saying who you are help
+          people find you. The rest is a guess.
+        </p>
+        <h3>Your data</h3>
+        <p>
+          Everything here stays on this private page until you delete it. Chats
+          with Claude keep their own copy of what you said there.
+        </p>
+        <div class="row">
+          <button type="button" class="alt" id="data-download">
+            Download everything</button
+          ><button type="button" class="alt" id="data-delete">
+            Delete everything
+          </button>
+        </div>
+        <div id="data-confirm" class="ask" hidden>
+          <p>
+            Delete every thought, note and edit, the voice file, your settings
+            and the copies of your published posts? This can't be undone, so
+            download first if you may want any of it.
+          </p>
+          <div class="row">
+            <button type="button" id="data-yes">Delete everything</button
+            ><button type="button" class="alt" id="data-no">Keep it</button>
+          </div>
+        </div>
+        <p class="say" id="data-say" role="status"></p>
+      </section>
+    </main>
     <script src="app.js"></script>
   </body>
 </html>
