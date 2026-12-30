@@ -39,8 +39,11 @@ describe("copying a note", () => {
     await until(() => page.box().value === changed, "the change");
   });
 
-  it("selects the text when copying is refused", async () => {
-    const page = await openPage(seed, { refuseCopy: true });
+  it.each([
+    ["is refused", { refuseCopy: true }],
+    ["isn't there", { withoutClipboard: true }],
+  ])("selects the text when copying %s", async (_, options) => {
+    const page = await openPage(seed, options);
     page.press("Draw a Substack note");
     page.press("Copy");
     await until(() => page.find("I copied it"), "the way by hand");
@@ -134,8 +137,21 @@ describe("opening the site", () => {
     expect(page.text("today-note")).toContain("opens empty");
   });
 
-  it("keeps the note in the pile when copying is refused", async () => {
-    const page = await openPage(seed, { refuseCopy: true });
+  it("says when it can't copy again", async () => {
+    const page = await openPage(seed);
+    page.press("Draw a Substack note");
+    page.press("Copy");
+    await until(() => page.$("undo-copy"), "Undo");
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+    link().click();
+    await until(() => page.text("today-say").includes("by hand"), "the words");
+  });
+
+  it.each([
+    ["is refused", { refuseCopy: true }],
+    ["isn't there", { withoutClipboard: true }],
+  ])("keeps the note in the pile when copying %s", async (_, options) => {
+    const page = await openPage(seed, options);
     page.press("Draw a Substack note");
     link().click();
     await until(() => page.find("I copied it"), "the way by hand");

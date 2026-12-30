@@ -157,6 +157,25 @@ describe("a picture", () => {
     expect(page.store.docs.get("notes/a")!.quote).toBe("");
   });
 
+  it.each([
+    ["notes/", "your quote stays", "A line"],
+    ["pictures/", "didn't save. Try", ""],
+  ])("says so when a write to %s fails", async (refuses, words, quote) => {
+    const page = await openPage(seed, { hash, answer: () => box });
+    await quoteIt(page);
+    const before = page.store.docs.get("notes/a")!.quote;
+    page.store.refuses = refuses;
+    page.press("Another picture", of("a"));
+    page.press("Have Claude draw one", of("a"));
+    await until(() => of("a").textContent!.includes(words), words);
+    expect(page.store.docs.has("pictures/a")).toBe(false);
+    expect(page.store.docs.get("notes/a")!.quote).toBe(quote && before);
+
+    page.store.refuses = "";
+    page.press("Have Claude draw one", of("a"));
+    await until(() => image("a")?.alt === "Two boxes", "the drawing");
+  });
+
   it("still shows a drawing that was saved before", async () => {
     const saved = { ...seed, "pictures/a": { ...box, at: "2026-12-27" } };
     await openPage(saved, { hash });
