@@ -35,7 +35,7 @@ Tools: the claude-artifacts database tools, with this page's slug. Everything is
 - When the writer says "posted" about a note, set state "used" and "usedAt" to the time now.
 - "Another" after the morning message means draw again with the same script, passing the id to skip. Don't write to draws. Set state/current for that kind to {"id", "why", "at"} so the page shows the same one.
 - "That one did well" about a used note: set "well" to true.
-- Every write to something that exists needs ifVersion, so read it first.
+- Every write to something that exists needs ifVersion, so read it first. Op "update" changes the fields you name and keeps the rest. Op "set" replaces the whole document.
 
 ## 4. Sift
 

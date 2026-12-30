@@ -22,9 +22,9 @@ It draws both kinds. Use only what's due in this message, and leave the other on
 {SCRIPT}
 4. Save the draw. Read "draws/<today as YYYY-MM-DD in the writer's time zone>" first.
    - It isn't there: one db_write, op "set", without ifVersion, data {<each kind that's due>: the id or null, "why": {<the same kinds>: the why or ""}, "times": {<the same kinds>: the time now, ISO in UTC}, "by": "morning", "at": the time now}. Name no kind that isn't due.
-   - It's there without a kind that's due, because an earlier message brought the other one: one db_write, op "update", with its ifVersion. Add the due kind, and send "why" and "times" with what they hold already plus the due kind. Leave everything else as it is.
-   - It holds the kind that's due already: that's today's draw. Use that id, and write nothing.
-   If a write is refused because the document changed, read it again and go through this step once more.
+   - It's there without an id for a kind that's due (it isn't named, or it's null because the pile was empty then): one db_write, op "update", which keeps what it doesn't name, with its ifVersion. Add the due kind, and send "why" and "times" with what they hold already plus the due kind. Leave everything else as it is.
+   - It holds an id for the kind that's due already: that's today's draw. Use that id, and write nothing.
+   If a write is refused because the document changed, read it again and go through this step one more time. A second refusal counts as a failure.
 5. Post one message in this channel, in this order:
    - "Today's <Substack note, LinkedIn post, or both> is ready to copy."
    - For each kind that's due: "**Substack note**" or "**LinkedIn post**", then the text exactly as it is, alone in a fenced code block without a language name, so that the app shows a copy button. If the text itself holds three backticks, use four around it.
