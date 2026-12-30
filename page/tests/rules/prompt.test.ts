@@ -55,6 +55,12 @@ describe("notesPrompt", () => {
     expect(notesPrompt({ thought: "a", voice: "b" })).toContain('"facts"');
   });
 
+  it("can ask for a few more notes only", () => {
+    const prompt = notesPrompt({ thought: "a", voice: "b", more: 2 });
+    expect(prompt).toContain("Write 2 more Substack notes");
+    expect(prompt).not.toMatch(/Write 8|2 LinkedIn posts/);
+  });
+
   it("leaves web addresses to the page, and shows Claude none", () => {
     const before = ["OLD\n\nhttps://example.com/p/a"];
     const prompt = notesPrompt({ thought: "a", voice: "b", before });

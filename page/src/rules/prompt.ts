@@ -35,12 +35,16 @@ export interface PromptParts {
   rules?: string[];
   /** Whether Claude may ask one question before it writes. */
   askFirst?: boolean;
+  /** Asks for only this many more notes, in place of a whole set. */
+  more?: number;
 }
 
 const SUBSTACK_ASK =
   "Write 8 Substack notes. Vary the length on purpose: two of a single sentence, three of two or three sentences, two of 60 to 110 words in short paragraphs, and one of 130 to 200 words. Each takes a different way in: a scene, a claim, a question the writer really has, a small how-to, an objection answered, a joke at the writer's own expense.";
 const LINKEDIN_ASK =
-  "Also write 2 LinkedIn posts from the same thought: three to five short paragraphs each, for people the writer works with or could work with, with no hashtags. A LinkedIn post isn't a note with more words: it starts from something that happened at work or while building, and says what to take from it.";
+  "Also write 2 LinkedIn posts from the same thought: three to five short paragraphs each, for people the writer works with or could work with, with no hashtags. A LinkedIn post isn't a note with more words: it starts from something that happened at work or while building, and says what to take from it. If a passage fits one of them, use it there.";
+const moreAsk = (more: number): string =>
+  `Write ${more} more Substack notes, because others came out too close to ones that exist. Each is one to four sentences and takes a way in that none of the existing notes has. Leave "linkedin" empty.`;
 const QUESTION_ASK =
   'If the thought is too thin to say anything specific, ask one short question that would bring out the writer\'s own experience, and return only that: {"question": "..."}. A thought with a claim, a scene or an opinion in it isn\'t thin.';
 const NOTHING_INVENTED =
@@ -50,7 +54,7 @@ const CHECK_FACTS =
 const NOT_LIKE_AI =
   "Don't sound like AI: no \"it's not X, it's Y\", no groups of three for rhythm, no closing moral, no rhetorical question answered in the next breath, no emoji, no hashtags, and at most one dash in all the notes together.";
 const USE_PASSAGES =
-  'Work an idea or a phrase from a passage into about half of them, where it truly fits the thought, and put that passage\'s id in "from". At least one LinkedIn post is among them, if a passage fits one. Use a passage once. Leave "from" empty for the rest.';
+  'Work an idea or a phrase from a passage into about half of them, where it truly fits the thought, and put that passage\'s id in "from". Use a passage once. Leave "from" empty for the rest.';
 const NO_ADDRESS =
   'Never write a web address in the text, and don\'t point to one, like "link below". Where a note draws on a passage, the page adds the link to that article under it.';
 const PRIVATE_THINGS =
@@ -102,8 +106,7 @@ function asks(parts: PromptParts): string[] {
   const rules = parts.rules ?? NOTE_RULES.map(({ rule }) => rule);
   return [
     parts.askFirst && !parts.answer ? QUESTION_ASK : "",
-    SUBSTACK_ASK,
-    LINKEDIN_ASK,
+    ...(parts.more ? [moreAsk(parts.more)] : [SUBSTACK_ASK, LINKEDIN_ASK]),
     `Rules for each one:\n${bullets(rules)}`,
     NOTHING_INVENTED,
     CHECK_FACTS,
