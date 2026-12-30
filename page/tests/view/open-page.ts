@@ -44,6 +44,8 @@ class FakeStore implements Database {
   offline = false;
   /** Writes to documents whose path starts with this fail. */
   refuses = "";
+  /** How many more writes work before the connection is gone. */
+  writesLeft = Infinity;
   private followers = new Set<() => void>();
   private losers: (() => void)[] = [];
 
@@ -96,6 +98,7 @@ class FakeStore implements Database {
   private async write(path: string, change: () => unknown): Promise<void> {
     const isRefused = this.refuses !== "" && path.startsWith(this.refuses);
     if (this.offline || isRefused) throw failure("offline");
+    if (--this.writesLeft < 0) throw failure("offline");
     change();
     for (const tell of this.followers) setTimeout(() => this.tell(tell));
   }

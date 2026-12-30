@@ -105,20 +105,26 @@ export function picture(note: Note): HTMLElement {
     latest().quote = quote;
   }
 
+  const putBack = (quote: string): Promise<boolean> =>
+    setQuote(quote).then(
+      () => true,
+      () => latest().quote === quote,
+    );
+
   /**
    * Saves a drawing in place of what was there. The quote goes first, because
    * it would hide the drawing. Says what went wrong, if anything did.
    */
   async function keep(drawn: Picture): Promise<string> {
+    const { quote } = latest();
     try {
-      if (latest().quote) await setQuote("");
-    } catch {
-      return "The drawing didn't save, so your quote stays. Try again.";
-    }
-    try {
+      if (quote) await setQuote("");
       await setDoc(path, { ...drawn, at: now() });
     } catch {
-      return "The drawing didn't save. Try again.";
+      if (!quote) return "The drawing didn't save. Try again.";
+      return (await putBack(quote))
+        ? "The drawing didn't save, so your quote stays. Try again."
+        : "The drawing didn't save, and your quote is gone too. Try again.";
     }
     saved.pictures.set(note.id, drawn);
     return "";
