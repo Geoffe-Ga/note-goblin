@@ -61,6 +61,15 @@ describe("notesPrompt", () => {
     expect(prompt).not.toMatch(/Write 8|2 LinkedIn posts/);
   });
 
+  it("speaks of passages in LinkedIn posts only when there are both", () => {
+    const parts = { thought: "a", voice: "b" };
+    const passages = [{ id: "p1", title: "A", text: "PASSAGE" }];
+    const hint = "one of the LinkedIn posts is among them";
+    expect(notesPrompt({ ...parts, passages })).toContain(hint);
+    expect(notesPrompt(parts)).not.toContain(hint);
+    expect(notesPrompt({ ...parts, passages, more: 2 })).not.toContain(hint);
+  });
+
   it("leaves web addresses to the page, and shows Claude none", () => {
     const before = ["OLD\n\nhttps://example.com/p/a"];
     const prompt = notesPrompt({ thought: "a", voice: "b", before });

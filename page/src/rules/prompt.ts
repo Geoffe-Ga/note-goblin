@@ -42,7 +42,9 @@ export interface PromptParts {
 const SUBSTACK_ASK =
   "Write 8 Substack notes. Vary the length on purpose: two of a single sentence, three of two or three sentences, two of 60 to 110 words in short paragraphs, and one of 130 to 200 words. Each takes a different way in: a scene, a claim, a question the writer really has, a small how-to, an objection answered, a joke at the writer's own expense.";
 const LINKEDIN_ASK =
-  "Also write 2 LinkedIn posts from the same thought: three to five short paragraphs each, for people the writer works with or could work with, with no hashtags. A LinkedIn post isn't a note with more words: it starts from something that happened at work or while building, and says what to take from it. If a passage fits one of them, use it there.";
+  "Also write 2 LinkedIn posts from the same thought: three to five short paragraphs each, for people the writer works with or could work with, with no hashtags. A LinkedIn post isn't a note with more words: it starts from something that happened at work or while building, and says what to take from it.";
+const LINKEDIN_PASSAGE =
+  "At least one of the LinkedIn posts is among them, if a passage fits one.";
 const moreAsk = (more: number): string =>
   `Write ${more} more Substack notes, because others came out too close to ones that exist. Each is one to four sentences and takes a way in that none of the existing notes has. Leave "linkedin" empty.`;
 const QUESTION_ASK =
@@ -101,6 +103,9 @@ function material(parts: PromptParts): string[] {
   ];
 }
 
+const passageAsks = (more?: number): string[] =>
+  more ? [USE_PASSAGES] : [USE_PASSAGES, LINKEDIN_PASSAGE];
+
 /** What Claude has to do with it. */
 function asks(parts: PromptParts): string[] {
   const rules = parts.rules ?? NOTE_RULES.map(({ rule }) => rule);
@@ -111,7 +116,7 @@ function asks(parts: PromptParts): string[] {
     NOTHING_INVENTED,
     CHECK_FACTS,
     NOT_LIKE_AI,
-    parts.passages?.length ? USE_PASSAGES : "",
+    ...(parts.passages?.length ? passageAsks(parts.more) : []),
     NO_ADDRESS,
     PRIVATE_THINGS,
     CARDS,

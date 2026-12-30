@@ -144,7 +144,7 @@ const isNote = (draft: Draft): boolean => draft.kind === "substack";
 
 /**
  * Leaves repeats out, and asks once for others when too few notes are left.
- * If that fails, the ones that are there still count.
+ * If that fails or gets stopped, the ones that are there still count.
  */
 async function withoutRepeats(
   drafts: Draft[],

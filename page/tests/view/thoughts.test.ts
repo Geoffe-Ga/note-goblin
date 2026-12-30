@@ -239,6 +239,29 @@ describe("asking Claude", () => {
       expect(texts).toContain("Small ones run while you wait.");
     });
 
+    it("keeps the first ones when it's stopped while asking again", async () => {
+      const page = await openPage(old, {
+        hash,
+        answer: (count, _, { signal }) =>
+          count === 1
+            ? { notes: first }
+            : new Promise((_resolve, reject) => {
+                signal!.addEventListener("abort", () =>
+                  reject(Object.assign(new Error(), { code: "cancelled" })),
+                );
+              }),
+      });
+      page.press("Write more");
+      page.press("Write more notes");
+      await until(() => page.asked.length === 2, "the second request");
+      page.press("Stop");
+      await until(
+        () => page.text("thought-list").includes("3 new ones"),
+        "three new ones",
+      );
+      expect(page.store.all("notes")).toHaveLength(5);
+    });
+
     it("shows what there is when asking again doesn't work", async () => {
       const page = await openPage(old, {
         hash,

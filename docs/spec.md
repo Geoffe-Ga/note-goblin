@@ -13,8 +13,8 @@ starts with the fifth saved thought.
    Claude "take a note" in a chat.
 2. **Write.** Claude writes 8 Substack notes and 2 LinkedIn posts from it, of
    different lengths. If the thought is too thin, it asks one question first.
-   Notes that repeat older ones are left out, and replaced when fewer than five
-   are left.
+   Notes that repeat older ones are left out. With fewer than five left, it's asked
+   once more for as many as are missing.
    About half draw on one of the writer's own articles, and those end with the
    link to it.
 3. **Look over.** Keep, change or drop each one. Only kept ones can be drawn.
