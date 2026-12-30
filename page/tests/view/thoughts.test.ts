@@ -195,6 +195,91 @@ describe("asking Claude", () => {
     expect(page.store.all("notes")).toHaveLength(1);
   });
 
+  describe("when some notes repeat older ones", () => {
+    const old = {
+      ...BASE,
+      "notes/a": savedNote("t1", "A test that fails is a gift."),
+      "notes/b": savedNote("t1", "Nobody reads a long test."),
+    };
+    const first = [
+      "A test that fails is a gift.",
+      "Nobody reads a long test.",
+      "Start with the button people press.",
+      "My slowest suite was also my proudest.",
+      "Delete one today and see who asks.",
+    ].map((text) => ({ text }));
+
+    it("asks once for others in their place", async () => {
+      const page = await openPage(old, {
+        hash,
+        answer: (count) =>
+          count === 1
+            ? { notes: first }
+            : {
+                notes: [
+                  { text: "Nobody reads a long test." },
+                  { text: "Name it after what breaks." },
+                  { text: "Small ones run while you wait." },
+                  { text: "One too many, so it stays out." },
+                ],
+                linkedin: [{ text: "Nobody asked for this one here." }],
+              },
+      });
+      page.press("Write more");
+      page.press("Write more notes");
+      await until(
+        () => page.text("thought-list").includes("5 new ones"),
+        "five new ones",
+      );
+      expect(page.asked).toHaveLength(2);
+      expect(page.asked[1]).toContain("Write 2 more Substack notes");
+      expect(page.asked[1]).toContain("- Start with the button people press.");
+      const texts = page.store.all("notes").map((note) => note.text);
+      expect(texts).toHaveLength(7);
+      expect(texts).toContain("Small ones run while you wait.");
+    });
+
+    it("keeps the first ones when it's stopped while asking again", async () => {
+      const page = await openPage(old, {
+        hash,
+        answer: (count, _, { signal }) =>
+          count === 1
+            ? { notes: first }
+            : new Promise((_resolve, reject) => {
+                signal!.addEventListener("abort", () =>
+                  reject(Object.assign(new Error(), { code: "cancelled" })),
+                );
+              }),
+      });
+      page.press("Write more");
+      page.press("Write more notes");
+      await until(() => page.asked.length === 2, "the second request");
+      page.press("Stop");
+      await until(
+        () => page.text("thought-list").includes("3 new ones"),
+        "three new ones",
+      );
+      expect(page.store.all("notes")).toHaveLength(5);
+    });
+
+    it("shows what there is when asking again doesn't work", async () => {
+      const page = await openPage(old, {
+        hash,
+        answer: (count) => {
+          if (count > 1) throw new Error("at its limit");
+          return { notes: first };
+        },
+      });
+      page.press("Write more");
+      page.press("Write more notes");
+      await until(
+        () => page.text("thought-list").includes("3 new ones"),
+        "three new ones",
+      );
+      expect(page.asked).toHaveLength(2);
+    });
+  });
+
   it("draws on published posts, except the ones left alone", async () => {
     const post = (name: string, leave: boolean) => ({
       title: `Post ${name}`,

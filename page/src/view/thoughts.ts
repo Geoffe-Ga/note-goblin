@@ -1,9 +1,9 @@
 import { alike, dropRepeats } from "../rules/alike";
-import { readAnswer } from "../rules/answer";
+import { type Draft, readAnswer } from "../rules/answer";
 import { newId } from "../rules/draw";
 import { passages } from "../rules/passages";
-import { notesPrompt } from "../rules/prompt";
-import type { Note, NoteState, Thought } from "../rules/types";
+import { notesPrompt, type PromptParts } from "../rules/prompt";
+import type { Note, NoteState, Passage, Thought } from "../rules/types";
 import { askClaude, explain } from "./claude";
 import {
   button,
@@ -21,6 +21,8 @@ import { allNotes, heard, now, patch, remove, saved, setDoc } from "./store";
 
 /** Two thoughts this alike are probably the same one, saved twice. */
 const SAME_THOUGHT = 0.75;
+/** With fewer notes than this left, Claude replaces the ones that repeat. */
+const FEWEST_NOTES = 5;
 const SKIPPED =
   "(The writer skipped this question. Work with the thought as it is.)";
 const NOT_WRITTEN = "That didn't work. Your thought is saved, so try again.";
@@ -138,6 +140,39 @@ async function writeNotes(id: string, angle = ""): Promise<void> {
   update(id, { message });
 }
 
+const isNote = (draft: Draft): boolean => draft.kind === "substack";
+
+/**
+ * Leaves repeats out, and asks once for others when too few notes are left.
+ * If that fails or gets stopped, the ones that are there still count.
+ */
+async function withoutRepeats(
+  drafts: Draft[],
+  parts: PromptParts,
+  known: Passage[],
+  signal: AbortSignal,
+): Promise<Draft[]> {
+  const { kept, repeats } = dropRepeats(drafts, allNotes());
+  const missing = FEWEST_NOTES - kept.filter(isNote).length;
+  if (missing <= 0 || !repeats.some(isNote)) return kept;
+
+  const usedUp = new Set(kept.map((draft) => draft.passage));
+  const left = known.filter(({ id }) => !usedUp.has(id));
+  const before = [...(parts.before ?? []), ...drafts.map(({ text }) => text)];
+  const again = { ...parts, passages: left, before, askFirst: false };
+  try {
+    const value = await askClaude(
+      notesPrompt({ ...again, more: missing }),
+      signal,
+    );
+    const others = readAnswer(value, left).notes.filter(isNote);
+    const fresh = dropRepeats(others, [...allNotes(), ...kept]).kept;
+    return [...kept, ...fresh.slice(0, missing)];
+  } catch {
+    return kept;
+  }
+}
+
 /** Asks Claude, saves what came back, and says what that was. */
 async function askForNotes(
   thought: Thought,
@@ -148,30 +183,27 @@ async function askForNotes(
   const known = passages([...saved.posts.values()], allNotes());
   const before = notesOf(id).map((n) => n.text);
   const { rules } = saved.settings;
-  const value = await askClaude(
-    notesPrompt({
-      thought: text,
-      voice: saved.voice?.text ?? "",
-      passages: known,
-      before,
-      angle,
-      askFirst: before.length === 0,
-      ...(rules && { rules }),
-      ...(question && answer && { question, answer }),
-    }),
-    signal,
-  );
+  const parts: PromptParts = {
+    thought: text,
+    voice: saved.voice?.text ?? "",
+    passages: known,
+    before,
+    angle,
+    askFirst: before.length === 0,
+    ...(rules && { rules }),
+    ...(question && answer && { question, answer }),
+  };
+  const got = readAnswer(await askClaude(notesPrompt(parts), signal), known);
+  const kept = await withoutRepeats(got.notes, parts, known, signal);
 
   // It can be deleted in another window while Claude writes.
   if (!saved.thoughts.has(id))
     return "That thought is gone, so nothing was saved.";
 
-  const got = readAnswer(value, known);
   if (got.question && !got.notes.length) {
     await patch(`thoughts/${id}`, { question: got.question });
     return "One question first.";
   }
-  const { kept } = dropRepeats(got.notes, allNotes());
   if (!kept.length) {
     return "Claude had nothing new to say about this. Try another angle.";
   }
