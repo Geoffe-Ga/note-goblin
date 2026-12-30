@@ -34,7 +34,7 @@ describe("readAnswer", () => {
     expect(readAnswer(answer, known).notes).toEqual([
       {
         kind: "substack",
-        text: "Hi\nthere",
+        text: "Hi\nthere\n\nhttps://example.com/p/a",
         flags: [{ what: "A name", words: "Ana" }],
         card: "",
         passage: "p1",

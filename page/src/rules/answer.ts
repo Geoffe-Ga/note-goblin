@@ -1,3 +1,4 @@
+import { withLink } from "./article-link";
 import type { Flag, Kind, Note, Passage, Source } from "./types";
 
 const MOST_NOTES = 10;
@@ -71,7 +72,7 @@ function readNote(kind: Kind, note: Fields, known: Passage[]): Draft | null {
   const from = known.find((passage) => passage.id === clean(note.from));
   return {
     kind,
-    text,
+    text: withLink(text, from?.url),
     flags: flagsOf(note, text),
     card: clean(note.card).slice(0, CARD_LENGTH),
     passage: from ? from.id : "",
