@@ -203,6 +203,28 @@ describe("drawing", () => {
     expect(page.box().value).toBe("Aaa");
   });
 
+  it("takes each kind by its own hour when they come apart", async () => {
+    const today = (hour: number) => ago(0, hour);
+    const page = await openPage({
+      ...two,
+      "notes/l": savedNote("t1", "Lll", { kind: "linkedin" }),
+      "notes/m": savedNote("t1", "Mmm", { kind: "linkedin" }),
+      [`draws/${dayKey(new Date())}`]: {
+        linkedin: "l",
+        substack: "b",
+        times: { linkedin: today(9), substack: today(11) },
+        at: today(9),
+      },
+      "state/current": {
+        linkedin: { id: "m", at: today(10) },
+        substack: { id: "a", at: today(10) },
+      },
+    });
+    expect(page.box().value).toBe("Bbb");
+    page.$("kind-linkedin").click();
+    expect(page.box().value).toBe("Mmm");
+  });
+
   it("says when a note is close to a recent post", async () => {
     const page = await openPage({
       ...BASE,
