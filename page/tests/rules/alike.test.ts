@@ -29,6 +29,15 @@ describe("dropRepeats", () => {
     expect(repeats).toHaveLength(2);
   });
 
+  it("doesn't take two notes for the same because they share a link", () => {
+    const link = "\n\nhttps://example.com/p/creek";
+    const { kept } = dropRepeats(
+      [said(`Maps lie.${link}`), said(`Go outside.${link}`)],
+      [said("Maps lie.")],
+    );
+    expect(kept.map((note) => note.text)).toEqual([`Go outside.${link}`]);
+  });
+
   it("lets a LinkedIn post share words with a note", () => {
     const post = said("one two three four", "linkedin");
     expect(dropRepeats([post], [said("one two three four")]).kept).toEqual([

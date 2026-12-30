@@ -1,3 +1,4 @@
+import { withoutLink } from "./article-link";
 import type { Kind } from "./types";
 
 export const TOO_ALIKE = 0.6;
@@ -47,7 +48,8 @@ export function dropRepeats<T extends Said>(
   for (const note of fresh) {
     const repeated = [...before, ...kept].some(
       (other) =>
-        other.kind === note.kind && alike(other.text, note.text) >= TOO_ALIKE,
+        other.kind === note.kind &&
+        alike(withoutLink(other.text), withoutLink(note.text)) >= TOO_ALIKE,
     );
     (repeated ? repeats : kept).push(note);
   }

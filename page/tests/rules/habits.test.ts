@@ -58,6 +58,13 @@ describe("changes", () => {
   it("reads a damaged edit without failing", () => {
     expect(changes(undefined, undefined)).toEqual([]);
   });
+
+  it("doesn't count the article's link, taken out or put in", () => {
+    const text = "The creek was loud. I sat on a rock.";
+    const linked = `${text}\n\nhttps://example.com/p/creek`;
+    expect(changes(linked, text)).toEqual([]);
+    expect(changes(text, linked)).toEqual([]);
+  });
 });
 
 describe("habits", () => {

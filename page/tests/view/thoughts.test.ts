@@ -205,10 +205,20 @@ describe("asking Claude", () => {
     });
     const page = await openPage(
       { ...BASE, "posts/x": post("x", false), "posts/y": post("y", true) },
-      { hash, answer: () => ({ notes: [{ text: "From x.", from: "x-1" }] }) },
+      {
+        hash,
+        answer: () => ({
+          notes: [{ text: "From x.", from: "x-1" }, { text: "All mine." }],
+        }),
+      },
     );
     page.press("Write notes");
-    await until(() => page.cards().length, "the note");
+    await until(() => page.cards().length === 2, "the notes");
+    const texts = page.store.all("notes").map((note) => note.text);
+    expect(texts.sort()).toEqual([
+      "All mine.",
+      "From x.\n\nhttps://example.com/p/x",
+    ]);
     expect(page.asked[0]).toContain("Passage x");
     expect(page.asked[0]).not.toContain("Passage y");
     const link = document.querySelector<HTMLAnchorElement>("#look-list a")!;

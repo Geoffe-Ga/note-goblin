@@ -1,4 +1,5 @@
 import { alike, TOO_ALIKE, words } from "./alike";
+import { withoutLink } from "./article-link";
 import { DAY } from "./time";
 import type { Edit, VoiceRule } from "./types";
 
@@ -98,9 +99,14 @@ const TESTS: Record<Habit, (before: string, after: string) => boolean> = {
 };
 const ALL = Object.keys(TESTS) as Habit[];
 
-/** What the writer did to a draft. An edit may lack a side, if it's damaged. */
+/**
+ * What the writer did to a draft. An edit may lack a side, if it's damaged.
+ *
+ * The article's link isn't part of how they write, so it doesn't count.
+ */
 export function changes(before = "", after = ""): Habit[] {
-  return ALL.filter((habit) => TESTS[habit](before, after));
+  const [old, left] = [withoutLink(before), withoutLink(after)];
+  return ALL.filter((habit) => TESTS[habit](old, left));
 }
 
 const TIMES = 3;

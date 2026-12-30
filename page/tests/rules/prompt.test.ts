@@ -54,6 +54,14 @@ describe("notesPrompt", () => {
   it("asks Claude to back up each claim about the writer", () => {
     expect(notesPrompt({ thought: "a", voice: "b" })).toContain('"facts"');
   });
+
+  it("leaves web addresses to the page, and shows Claude none", () => {
+    const before = ["OLD\n\nhttps://example.com/p/a"];
+    const prompt = notesPrompt({ thought: "a", voice: "b", before });
+    expect(prompt).toContain("Never write a web address");
+    expect(prompt).toContain("- OLD");
+    expect(prompt).not.toContain("https://");
+  });
 });
 
 describe("the other prompts", () => {

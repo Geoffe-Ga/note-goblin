@@ -13,6 +13,8 @@ starts with the fifth saved thought.
    Claude "take a note" in a chat.
 2. **Write.** Claude writes 8 Substack notes and 2 LinkedIn posts from it, of
    different lengths. If the thought is too thin, it asks one question first.
+   About half draw on one of the writer's own articles, and those end with the
+   link to it.
 3. **Look over.** Keep, change or drop each one. Only kept ones can be drawn.
 4. **Draw.** One comes out at random, on the page or in a message on weekdays.
    Change it, then open Substack or LinkedIn with the text filled in, or copy it.
@@ -30,6 +32,10 @@ starts with the fifth saved thought.
 - **Nothing is made up about the writer.** Claude has to name what backs up each
   claim about them. A claim without that gets a flag. This rests on Claude
   following the instruction, so the writer still reads each one.
+- **A link opens the article that the note draws on.** It comes from the saved
+  list of articles. On the page, code adds it. In a chat, Claude copies it from the
+  list and checks it before saving. An article that the writer leaves alone is never
+  linked, and a link that the writer takes out stays out.
 - **Private details get pointed out.** Code spots email addresses, phone numbers,
   amounts and street addresses. Claude names the rest.
 - **The voice file is the writer's.** Claude proposes a rule only after the same
