@@ -19,6 +19,8 @@ export interface Drawn {
 }
 type MorningDraw = Partial<Record<Kind, string | null>> & {
   why?: Partial<Record<Kind, string>>;
+  /** When each kind was drawn, because they may come at different hours. */
+  times?: Partial<Record<Kind, string>>;
   at: string;
 };
 interface Settings {

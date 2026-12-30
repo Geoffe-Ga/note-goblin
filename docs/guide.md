@@ -47,7 +47,7 @@ voice/main is the writer's own file. Never change it without their yes to the ex
 
 ## 6. The morning
 
-settings/main holds "morning": {"substack": hour, "linkedin": hour, "off": ["YYYY-MM-DD"]}. For days off, add the dates. For another hour, change it there and also change the scheduled task, or say that it still has to be changed.
+settings/main holds "morning": {"substack": hour, "linkedin": hour, "off": ["YYYY-MM-DD"]}. For days off, add the dates. For another hour, change it there and also change the scheduled task, or say that it still has to be changed. Different hours for the two kinds need two scheduled tasks, one for each kind. "draws/<day>" holds today's draw: the id for each kind that was drawn, with its "times".
 
 ## 7. Published posts
 

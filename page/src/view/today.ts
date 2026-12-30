@@ -66,8 +66,10 @@ function currentDraw(): Drawn | undefined {
   const here = saved.current[kind];
   const morning = saved.draws.get(dayKey(new Date()));
   const id = morning?.[kind];
-  if (!morning || !id || (here && here.at >= morning.at)) return here;
-  return { id, why: morning.why?.[kind] ?? "", at: morning.at };
+  if (!morning || !id) return here;
+  const at = morning.times?.[kind] ?? morning.at;
+  if (here && here.at >= at) return here;
+  return { id, why: morning.why?.[kind] ?? "", at };
 }
 
 /** The drawn note, while it can still be copied or was copied just now. */

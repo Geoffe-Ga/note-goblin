@@ -1,7 +1,8 @@
 # The weekday draw
 
-A scheduled message brings one Substack note and one LinkedIn post on weekdays.
-Code picks them, never a model, with the randomness that's used for passwords.
+A scheduled message brings one Substack note and one LinkedIn post on weekdays,
+together or each at an hour of its own. Code picks them, never a model, with the
+randomness that's used for passwords.
 
 ```bash
 # Draw from a file of notes
