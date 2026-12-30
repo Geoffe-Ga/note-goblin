@@ -82,7 +82,7 @@ describe("opening the site", () => {
   const text = "First line.\n\nSecond & last.";
   const seed = { ...BASE, "notes/a": savedNote("t1", text) };
   const link = () => document.getElementById("open-site") as HTMLAnchorElement;
-  const filledIn = () => new URL(link().href).searchParams.get("text");
+  const filledIn = () => new URL(link().href).searchParams.get("message");
   const stay = (event: Event) => event.preventDefault();
   beforeEach(() => document.addEventListener("click", stay));
   afterEach(() => document.removeEventListener("click", stay));
@@ -103,6 +103,16 @@ describe("opening the site", () => {
     expect(filledIn()).toBe("Changed.");
     page.$("undo-copy").click();
     await until(() => page.find("Copy"), "the note, ready again");
+  });
+
+  it("copies again when it's opened after the note was used", async () => {
+    const page = await openPage(seed);
+    page.press("Draw a Substack note");
+    page.press("Copy");
+    await until(() => page.$("undo-copy"), "Undo");
+    link().click();
+    await until(() => page.text("today-say") === "Copied again.", "the words");
+    expect(page.copied).toEqual([text, text]);
   });
 
   it("takes over a change that came without a key press", async () => {

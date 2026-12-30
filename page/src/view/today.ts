@@ -184,8 +184,16 @@ function closeToRecent(current: Drawn): HTMLElement | null {
   );
 }
 
-/** Opens the site's own box with what stands in the note's box now. */
-function openLink(note: Note, box: HTMLTextAreaElement): HTMLAnchorElement {
+/**
+ * Opens the site's own box with what stands in the note's box now. It copies
+ * that too, each time, because a phone app may open without the text.
+ */
+function openLink(
+  note: Note,
+  box: HTMLTextAreaElement,
+  copied: (text: string) => unknown,
+  refused: () => void,
+): HTMLAnchorElement {
   const link = h(
     "a",
     { class: "button", id: "open-site", rel: "noopener noreferrer" },
@@ -200,14 +208,22 @@ function openLink(note: Note, box: HTMLTextAreaElement): HTMLAnchorElement {
   for (const type of ["pointerdown", "focus"]) {
     link.addEventListener(type, refresh);
   }
+  // The link does its own work, so this only copies.
+  link.addEventListener("click", () => {
+    const text = box.value;
+    navigator.clipboard.writeText(text).then(() => copied(text), refused);
+  });
   return link;
 }
 
 const OPEN_HINTS: Record<Kind, string> = {
-  substack: "Your note is filled in there and copied too. You press Post.",
+  substack:
+    "Your note is filled in there and copied too. You press Post. On a phone it opens Substack's website, where you may have to sign in once.",
   linkedin:
-    "Your post is copied too. If LinkedIn opens empty, as it often does on a phone, paste it.",
+    "Your post is copied too. On a phone LinkedIn opens empty, so press and hold in its box and choose Paste.",
 };
+const refusedWords = (kind: Kind): string =>
+  `Copy was refused here. If ${SITE_NAMES[kind]} opens empty, copy the text by hand.`;
 
 /** A drawn note, ready to change and post. */
 function showReady(note: Note, current: Drawn): void {
@@ -235,18 +251,6 @@ function showReady(note: Note, current: Drawn): void {
     }
   }
 
-  async function open(): Promise<void> {
-    const text = box.value;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      byHand.hidden = false;
-      out.textContent = `Copy was refused here. If ${SITE_NAMES[note.kind]} opens empty, copy the text by hand.`;
-      return;
-    }
-    await markUsed(text);
-  }
-
   async function copy(): Promise<void> {
     const text = box.value;
     try {
@@ -263,9 +267,10 @@ function showReady(note: Note, current: Drawn): void {
     await markUsed(text);
   }
 
-  const link = openLink(note, box);
-  // The link does its own work. This only copies, and takes it off the pile.
-  link.addEventListener("click", () => void open());
+  const link = openLink(note, box, markUsed, () => {
+    byHand.hidden = false;
+    out.textContent = refusedWords(note.kind);
+  });
 
   const again = button("Draw again", () => drawOne(note.id), {
     class: "alt",
@@ -325,7 +330,12 @@ function showCopied(note: Note, current: Drawn): void {
     sourceLine(note),
     picture(note),
     row(
-      openLink(note, box),
+      openLink(
+        note,
+        box,
+        () => (out.textContent = "Copied again."),
+        () => (out.textContent = refusedWords(note.kind)),
+      ),
       undo,
       button("Draw another", () => drawOne(note.id), { class: "alt" }),
     ),
