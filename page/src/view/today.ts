@@ -185,6 +185,13 @@ function closeToRecent(current: Drawn): HTMLElement | null {
 }
 
 /**
+ * Copies at once, because phones refuse it after any wait. A browser without
+ * a clipboard counts as a refusal too.
+ */
+const copyText = async (text: string): Promise<void> =>
+  navigator.clipboard.writeText(text);
+
+/**
  * Opens the site's own box with what stands in the note's box now. It copies
  * that too, each time, because a phone app may open without the text.
  */
@@ -211,7 +218,7 @@ function openLink(
   // The link does its own work, so this only copies.
   link.addEventListener("click", () => {
     const text = box.value;
-    navigator.clipboard.writeText(text).then(() => copied(text), refused);
+    copyText(text).then(() => copied(text), refused);
   });
   return link;
 }
@@ -254,8 +261,7 @@ function showReady(note: Note, current: Drawn): void {
   async function copy(): Promise<void> {
     const text = box.value;
     try {
-      // Nothing may be awaited before this, or phones refuse to copy.
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
     } catch {
       box.focus();
       box.setSelectionRange(0, box.value.length);

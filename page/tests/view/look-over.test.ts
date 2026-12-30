@@ -157,6 +157,44 @@ describe("a picture", () => {
     expect(page.store.docs.get("notes/a")!.quote).toBe("");
   });
 
+  it.each([
+    ["notes/", "your quote stays"],
+    ["pictures/", "your quote stays"],
+  ])("says so when a write to %s fails", async (refuses, words) => {
+    const page = await openPage(seed, { hash, answer: () => box });
+    await quoteIt(page);
+    const before = page.store.docs.get("notes/a")!.quote;
+    page.store.refuses = refuses;
+    page.press("Another picture", of("a"));
+    page.press("Have Claude draw one", of("a"));
+    await until(() => of("a").textContent!.includes(words), words);
+    expect(page.store.docs.has("pictures/a")).toBe(false);
+    expect(before).toBeTruthy();
+    expect(page.store.docs.get("notes/a")!.quote).toBe(before);
+
+    page.store.refuses = "";
+    page.press("Have Claude draw one", of("a"));
+    await until(() => image("a")?.alt === "Two boxes", "the drawing");
+  });
+
+  it("says so when a first drawing doesn't save", async () => {
+    const page = await openPage(seed, { hash, answer: () => box });
+    page.store.offline = true;
+    page.press("Add a picture", of("b"));
+    page.press("Have Claude draw one", of("b"));
+    await until(() => of("b").textContent!.includes("didn't save. Try"), "it");
+    expect(image("b")).toBeFalsy();
+  });
+
+  it("says so when the quote is lost with the drawing", async () => {
+    const page = await openPage(seed, { hash, answer: () => box });
+    await quoteIt(page);
+    page.press("Another picture", of("a"));
+    page.store.writesLeft = 1;
+    page.press("Have Claude draw one", of("a"));
+    await until(() => of("a").textContent!.includes("gone too"), "words");
+  });
+
   it("still shows a drawing that was saved before", async () => {
     const saved = { ...seed, "pictures/a": { ...box, at: "2026-12-27" } };
     await openPage(saved, { hash });

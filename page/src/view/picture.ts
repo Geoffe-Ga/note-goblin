@@ -1,7 +1,7 @@
 import { readPicture } from "../rules/picture";
 import { picturePrompt } from "../rules/prompt";
 import { QUOTE, quoteLine, quotePage } from "../rules/quote";
-import type { Note } from "../rules/types";
+import type { Note, Picture } from "../rules/types";
 import { askClaude, explain } from "./claude";
 import { button, h, row, status } from "./dom";
 import { type FileWords, saveFile } from "./files";
@@ -105,6 +105,31 @@ export function picture(note: Note): HTMLElement {
     latest().quote = quote;
   }
 
+  const putBack = (quote: string): Promise<boolean> =>
+    setQuote(quote).then(
+      () => true,
+      () => latest().quote === quote,
+    );
+
+  /**
+   * Saves a drawing in place of what was there. The quote goes first, because
+   * it would hide the drawing. Says what went wrong, if anything did.
+   */
+  async function keep(drawn: Picture): Promise<string> {
+    const { quote } = latest();
+    try {
+      if (quote) await setQuote("");
+      await setDoc(path, { ...drawn, at: now() });
+    } catch {
+      if (!quote) return "The drawing didn't save. Try again.";
+      return (await putBack(quote))
+        ? "The drawing didn't save, so your quote stays. Try again."
+        : "The drawing didn't save, and your quote is gone too. Try again.";
+    }
+    saved.pictures.set(note.id, drawn);
+    return "";
+  }
+
   async function draw(): Promise<void> {
     if (drawing.has(note.id)) return;
     drawing.add(note.id);
@@ -115,12 +140,11 @@ export function picture(note: Note): HTMLElement {
         picturePrompt(textOf(latest()), isAnother),
       );
       const drawn = readPicture(answer);
-      if (drawn) {
-        await setDoc(path, { ...drawn, at: now() });
-        saved.pictures.set(note.id, drawn);
-        if (latest().quote) await setQuote("");
-        show();
-      } else out.textContent = "That drawing couldn't be used. Try again.";
+      const problem = drawn
+        ? await keep(drawn)
+        : "That drawing couldn't be used. Try again.";
+      if (problem) out.textContent = problem;
+      else show();
     } catch (error) {
       out.textContent = explain(error);
     }

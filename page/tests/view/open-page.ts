@@ -42,6 +42,10 @@ class FakeStore implements Database {
   readonly docs = new Map<string, Data>();
   /** While this is set, every write fails. */
   offline = false;
+  /** Writes to documents whose path starts with this fail. */
+  refuses = "";
+  /** How many more writes work before the connection is gone. */
+  writesLeft = Infinity;
   private followers = new Set<() => void>();
   private losers: (() => void)[] = [];
 
@@ -66,14 +70,15 @@ class FakeStore implements Database {
 
   doc(path: string): DocRef {
     return {
-      set: (data) => this.write(() => this.docs.set(path, copy(data) as Data)),
+      set: (data) =>
+        this.write(path, () => this.docs.set(path, copy(data) as Data)),
       update: (data) =>
-        this.write(() => {
+        this.write(path, () => {
           const old = this.docs.get(path);
           if (!old) throw failure("not_found");
           this.docs.set(path, { ...old, ...copy(data) });
         }),
-      delete: () => this.write(() => this.docs.delete(path)),
+      delete: () => this.write(path, () => this.docs.delete(path)),
       onSnapshot: (next, lost) =>
         this.follow(() => next(this.snapshot(path)), lost),
     };
@@ -90,8 +95,10 @@ class FakeStore implements Database {
     };
   }
 
-  private async write(change: () => unknown): Promise<void> {
-    if (this.offline) throw failure("offline");
+  private async write(path: string, change: () => unknown): Promise<void> {
+    const isRefused = this.refuses !== "" && path.startsWith(this.refuses);
+    if (this.offline || isRefused) throw failure("offline");
+    if (--this.writesLeft < 0) throw failure("offline");
     change();
     for (const tell of this.followers) setTimeout(() => this.tell(tell));
   }
@@ -166,6 +173,7 @@ export interface PageOptions {
   ) => unknown | Promise<unknown>;
   without?: ("db" | "downloads" | "sample" | "claude")[];
   refuseCopy?: boolean;
+  withoutClipboard?: boolean;
   refuseSave?: string;
   brokenPictures?: boolean;
   typed?: Typed;
@@ -224,12 +232,14 @@ export async function openPage(seed: Seed = {}, options: PageOptions = {}) {
   window.scrollTo = () => undefined;
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
-    value: {
-      writeText: async (text: string) => {
-        if (options.refuseCopy) throw new Error("refused");
-        copied.push(text);
-      },
-    },
+    value: options.withoutClipboard
+      ? undefined
+      : {
+          writeText: async (text: string) => {
+            if (options.refuseCopy) throw new Error("refused");
+            copied.push(text);
+          },
+        },
   });
   Object.assign(window, {
     claude: options.without?.includes("claude") ? undefined : claude,
