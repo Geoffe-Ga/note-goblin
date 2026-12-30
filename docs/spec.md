@@ -32,9 +32,10 @@ starts with the fifth saved thought.
 - **Nothing is made up about the writer.** Claude has to name what backs up each
   claim about them. A claim without that gets a flag. This rests on Claude
   following the instruction, so the writer still reads each one.
-- **A link opens the article that the note draws on.** Code adds it from the saved
-  list of articles. Claude never types an address, and an article that the writer
-  leaves alone is never linked.
+- **A link opens the article that the note draws on.** It comes from the saved
+  list of articles. On the page, code adds it. In a chat, Claude copies it from the
+  list and checks it before saving. An article that the writer leaves alone is never
+  linked, and a link that the writer takes out stays out.
 - **Private details get pointed out.** Code spots email addresses, phone numbers,
   amounts and street addresses. Claude names the rest.
 - **The voice file is the writer's.** Claude proposes a rule only after the same

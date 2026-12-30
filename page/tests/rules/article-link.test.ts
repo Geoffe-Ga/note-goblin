@@ -30,6 +30,10 @@ describe("withoutLink", () => {
     expect(withoutLink(withLink("One.\n\nTwo.", URL))).toBe("One.\n\nTwo.");
   });
 
+  it("finds the link after one line break too, with spaces behind it", () => {
+    expect(withoutLink(`One.\n${URL}  `)).toBe("One.");
+  });
+
   it("keeps a link inside a sentence, and a note that is only a link", () => {
     for (const text of [`See ${URL}`, `${URL}\n\nThat one.`, URL]) {
       expect(withoutLink(text)).toBe(text);
